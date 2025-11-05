@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { Hospital, FileText, Calendar, MessageCircle } from "lucide-react"
 
 export default function LandingPage() {
   return (
@@ -53,7 +54,7 @@ export default function LandingPage() {
           </div>
           <div className="bg-gradient-to-br from-primary/10 to-accent/10 rounded-2xl h-96 flex items-center justify-center border border-border">
             <div className="text-center space-y-4">
-              <div className="text-6xl">🏥</div>
+              <Hospital className="w-24 h-24 mx-auto text-primary" />
               <p className="text-muted-foreground text-lg">Secure Healthcare Platform</p>
             </div>
           </div>
@@ -68,21 +69,21 @@ export default function LandingPage() {
           </h3>
           <div className="grid md:grid-cols-3 gap-6">
             <Card className="p-6 border border-border hover:border-primary/50 transition-colors">
-              <div className="text-3xl mb-3">📋</div>
+              <FileText className="w-8 h-8 mb-3 text-primary" />
               <h4 className="text-lg font-semibold text-foreground mb-2">Patient Records</h4>
               <p className="text-muted-foreground">
                 Secure access to medical history, diagnoses, test results, and treatment records in one place.
               </p>
             </Card>
             <Card className="p-6 border border-border hover:border-primary/50 transition-colors">
-              <div className="text-3xl mb-3">📅</div>
+              <Calendar className="w-8 h-8 mb-3 text-primary" />
               <h4 className="text-lg font-semibold text-foreground mb-2">Smart Scheduling</h4>
               <p className="text-muted-foreground">
                 Easy appointment booking and management with automated reminders for upcoming checkups.
               </p>
             </Card>
             <Card className="p-6 border border-border hover:border-primary/50 transition-colors">
-              <div className="text-3xl mb-3">💬</div>
+              <MessageCircle className="w-8 h-8 mb-3 text-primary" />
               <h4 className="text-lg font-semibold text-foreground mb-2">Direct Communication</h4>
               <p className="text-muted-foreground">
                 Secure messaging with healthcare providers for quick follow-ups and medical questions.
@@ -102,7 +103,7 @@ export default function LandingPage() {
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link href="/auth/signup">
-              <Button size="lg" variant="secondary" className="text-base">
+              <Button size="lg" variant="secondary" className="text-base w-full sm:w-auto">
                 Sign Up Today
               </Button>
             </Link>
@@ -110,7 +111,7 @@ export default function LandingPage() {
               <Button
                 variant="outline"
                 size="lg"
-                className="text-base text-primary-foreground border-primary-foreground hover:bg-primary-foreground/10 bg-transparent"
+                className="text-base text-primary-foreground border-primary-foreground hover:bg-primary-foreground/10 bg-transparent w-full sm:w-auto"
               >
                 Learn More
               </Button>

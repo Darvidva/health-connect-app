@@ -9,6 +9,7 @@ import { PatientSidebar } from "@/components/dashboard/patient-sidebar"
 import { UpcomingAppointments } from "@/components/dashboard/upcoming-appointments"
 import { HealthSummary } from "@/components/dashboard/health-summary"
 import { PrescriptionsList } from "@/components/dashboard/prescriptions-list"
+import { MessageCircle, FileText, Clock, Calendar } from "lucide-react"
 
 export default function PatientDashboard() {
   const router = useRouter()
@@ -37,15 +38,16 @@ export default function PatientDashboard() {
   }
 
   return (
-    <div className="flex h-screen bg-background">
+    <div className="flex h-screen bg-background flex-col md:flex-row">
       <PatientSidebar />
 
-      <main className="flex-1 overflow-auto">
-        <div className="p-6 space-y-6">
+      {/* Main Content */}
+      <main className="flex-1 overflow-auto pt-16 md:pt-0">
+        <div className="p-4 sm:p-6 space-y-6">
           {/* Welcome Header */}
           <div>
-            <h1 className="text-3xl font-bold text-foreground">Welcome back, {user?.name}</h1>
-            <p className="text-muted-foreground">Here's your health overview</p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Welcome back, {user?.name}</h1>
+            <p className="text-muted-foreground text-sm sm:text-base">Here's your health overview</p>
           </div>
 
           {/* Health Summary Cards */}
@@ -53,7 +55,7 @@ export default function PatientDashboard() {
 
           <div className="grid lg:grid-cols-3 gap-6">
             {/* Main Content */}
-            <div className="lg:col-span-2 space-y-6">
+            <div className="lg:col-span-2 space-y-6 overflow-x-auto">
               {/* Upcoming Appointments */}
               <UpcomingAppointments />
 
@@ -85,23 +87,39 @@ export default function PatientDashboard() {
               {/* Quick Actions */}
               <Card className="p-6 space-y-3">
                 <h3 className="text-lg font-semibold text-foreground mb-4">Quick Actions</h3>
-                <Link href="/dashboard/patient/book-appointment">
-                  <Button variant="outline" className="w-full justify-start text-base py-2 bg-transparent">
+                <Link href="/dashboard/patient/book-appointment" className="block">
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-base py-2 bg-transparent text-sm sm:text-base"
+                  >
+                    <Calendar className="w-4 h-4 mr-2" />
                     Book Appointment
                   </Button>
                 </Link>
-                <Link href="/dashboard/patient/medical-history">
-                  <Button variant="outline" className="w-full justify-start text-base py-2 bg-transparent">
-                    View Medical History
+                <Link href="/dashboard/patient/medical-history" className="block">
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-base py-2 bg-transparent text-sm sm:text-base"
+                  >
+                    <FileText className="w-4 h-4 mr-2" />
+                    Medical History
                   </Button>
                 </Link>
-                <Link href="/chat">
-                  <Button variant="outline" className="w-full justify-start text-base py-2 bg-transparent">
+                <Link href="/chat" className="block">
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-base py-2 bg-transparent text-sm sm:text-base"
+                  >
+                    <MessageCircle className="w-4 h-4 mr-2" />
                     Message Doctor
                   </Button>
                 </Link>
-                <Link href="/dashboard/patient/medication-tracker">
-                  <Button variant="outline" className="w-full justify-start text-base py-2 bg-transparent">
+                <Link href="/dashboard/patient/medication-tracker" className="block">
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-base py-2 bg-transparent text-sm sm:text-base"
+                  >
+                    <Clock className="w-4 h-4 mr-2" />
                     Medication Tracker
                   </Button>
                 </Link>
