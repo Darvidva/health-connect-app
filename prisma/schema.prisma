@@ -1,0 +1,266 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  password      String    // hashed
+  role          Role      @default(PATIENT)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  patient       Patient?
+  hospital      Hospital?
+  doctorChats   Chat[]    @relation("doctor")
+  patientChats  Chat[]    @relation("patient")
+  emergencyContacts EmergencyContact[] @relation("owner")
+  familyAccess  FamilyAccess[] @relation("familyMember")
+  notifications Notification[]
+
+  @@index([email])
+}
+
+enum Role {
+  PATIENT
+  DOCTOR
+  ADMIN
+}
+
+model Patient {
+  id                String    @id @default(cuid())
+  userId            String    @unique
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Medical Info
+  dateOfBirth       DateTime?
+  bloodType         String?
+  allergies         String?
+  medicalConditions String?
+  
+  // Contact
+  phone             String?
+  address           String?
+  emergencyPhone    String?
+  
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  // Relations
+  appointments      Appointment[]
+  prescriptions     Prescription[]
+  medicalRecords    MedicalRecord[]
+  emergencyContacts EmergencyContact[]
+  familyAccess      FamilyAccess[] @relation("patient")
+  medicationLogs    MedicationLog[]
+
+  @@index([userId])
+}
+
+model Hospital {
+  id                String    @id @default(cuid())
+  userId            String    @unique
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  hospitalName      String
+  licenseNumber     String
+  specialization   String?
+  phone             String?
+  address           String?
+  
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  // Relations
+  appointments      Appointment[]
+  prescriptions     Prescription[]
+  notifications     Notification[]
+
+  @@index([userId])
+}
+
+model Appointment {
+  id                String    @id @default(cuid())
+  patientId         String
+  patient           Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  
+  hospitalId        String
+  hospital          Hospital  @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  
+  appointmentDate   DateTime
+  appointmentTime   String
+  reason            String?
+  status            AppointmentStatus @default(SCHEDULED)
+  notes             String?
+  
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([patientId, hospitalId])
+  @@index([appointmentDate])
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  RESCHEDULED
+}
+
+model Prescription {
+  id                String    @id @default(cuid())
+  patientId         String
+  patient           Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  
+  hospitalId        String
+  hospital          Hospital  @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  
+  medicationName    String
+  dosage            String
+  frequency         String
+  duration          String
+  instructions      String?
+  issueDate         DateTime
+  expiryDate        DateTime?
+  
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  // Relations
+  medicationLogs    MedicationLog[]
+
+  @@index([patientId, hospitalId])
+}
+
+model MedicationLog {
+  id                String    @id @default(cuid())
+  patientId         String
+  patient           Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  
+  prescriptionId    String
+  prescription      Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  
+  takenAt           DateTime
+  takenStatus       Boolean   @default(false)
+  notes             String?
+  
+  createdAt         DateTime  @default(now())
+
+  @@index([patientId, prescriptionId])
+}
+
+model MedicalRecord {
+  id                String    @id @default(cuid())
+  patientId         String
+  patient           Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  
+  recordType        String    // diagnosis, lab_result, treatment, etc.
+  title             String
+  description       String?
+  resultValue       String?
+  recordDate        DateTime
+  
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([patientId, recordDate])
+}
+
+model Chat {
+  id                String    @id @default(cuid())
+  doctorId          String
+  doctor            User      @relation("doctor", fields: [doctorId], references: [id], onDelete: Cascade)
+  
+  patientId         String
+  patient           User      @relation("patient", fields: [patientId], references: [id], onDelete: Cascade)
+  
+  message           String
+  messageType       MessageType @default(TEXT)
+  isRead            Boolean   @default(false)
+  
+  createdAt         DateTime  @default(now())
+
+  @@index([doctorId, patientId])
+  @@index([createdAt])
+}
+
+enum MessageType {
+  TEXT
+  ALERT
+  PRESCRIPTION
+}
+
+model EmergencyContact {
+  id                String    @id @default(cuid())
+  patientId         String
+  patient           Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  
+  ownerId           String
+  owner             User      @relation("owner", fields: [ownerId], references: [id], onDelete: Cascade)
+  
+  name              String
+  relationship      String
+  phone             String
+  email             String?
+  
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([patientId])
+}
+
+model FamilyAccess {
+  id                String    @id @default(cuid())
+  familyMemberId    String
+  familyMember      User      @relation(fields: [familyMemberId], references: [id], onDelete: Cascade)
+  
+  patientId         String
+  patient           Patient   @relation("patient", fields: [patientId], references: [id], onDelete: Cascade)
+  
+  accessLevel       AccessLevel @default(READONLY)
+  approvedAt        DateTime
+  
+  createdAt         DateTime  @default(now())
+
+  @@unique([familyMemberId, patientId])
+  @@index([patientId])
+}
+
+enum AccessLevel {
+  READONLY
+  EDIT
+}
+
+model Notification {
+  id                String    @id @default(cuid())
+  userId            String
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  hospitalId        String?
+  hospital          Hospital? @relation(fields: [hospitalId], references: [id], onDelete: SetNull)
+  
+  type              NotificationType
+  title             String
+  message           String
+  isRead            Boolean   @default(false)
+  actionUrl         String?
+  
+  createdAt         DateTime  @default(now())
+
+  @@index([userId, isRead])
+}
+
+enum NotificationType {
+  APPOINTMENT_REMINDER
+  MEDICATION_REMINDER
+  EMERGENCY_ALERT
+  PRESCRIPTION_RENEWAL
+  CHAT_MESSAGE
+}
