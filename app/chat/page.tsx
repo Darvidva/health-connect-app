@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { PatientSidebar } from "@/components/dashboard/patient-sidebar"
 import { HospitalSidebar } from "@/components/dashboard/hospital-sidebar"
+import { MessageCircle } from "lucide-react"
 
 interface Message {
   id: string
@@ -57,6 +58,7 @@ export default function ChatPage() {
   ])
 
   const [selectedConversationId, setSelectedConversationId] = useState("1")
+  const [mobileTab, setMobileTab] = useState<"conversations" | "chat">("conversations")
   const [messages, setMessages] = useState<Message[]>([
     {
       id: "1",
@@ -115,34 +117,41 @@ export default function ChatPage() {
   const SidebarComponent = user?.role === "DOCTOR" ? HospitalSidebar : PatientSidebar
 
   return (
-    <div className="flex h-screen bg-background">
+    <div className="flex h-screen bg-background flex-col md:flex-row">
       <SidebarComponent />
 
-      <main className="flex-1 flex overflow-hidden">
-        {/* Conversations List */}
-        <div className="w-80 border-r border-border flex flex-col">
+      <main className="flex-1 flex flex-col md:flex-row overflow-hidden pl-16 md:pl-0">
+        {/* Conversations List - Hidden on mobile, shown on tabs */}
+        <div
+          className={`w-full md:w-80 border-r border-border flex flex-col ${mobileTab === "conversations" ? "flex" : "hidden"} md:flex`}
+        >
           <div className="p-4 border-b border-border">
-            <h2 className="text-xl font-semibold text-foreground">Messages</h2>
+            <h2 className="text-lg sm:text-xl font-semibold text-foreground">Messages</h2>
           </div>
 
           <div className="flex-1 overflow-auto">
             {conversations.map((conv) => (
               <button
                 key={conv.id}
-                onClick={() => setSelectedConversationId(conv.id)}
-                className={`w-full text-left p-4 border-b border-border hover:bg-secondary/50 transition-colors ${
+                onClick={() => {
+                  setSelectedConversationId(conv.id)
+                  setMobileTab("chat")
+                }}
+                className={`w-full text-left p-3 sm:p-4 border-b border-border hover:bg-secondary/50 transition-colors ${
                   selectedConversationId === conv.id ? "bg-secondary" : ""
                 }`}
               >
                 <div className="flex justify-between items-start mb-2">
-                  <h3 className="font-semibold text-foreground">{conv.participantName}</h3>
+                  <h3 className="font-semibold text-foreground text-sm sm:text-base truncate">
+                    {conv.participantName}
+                  </h3>
                   {conv.unreadCount > 0 && (
-                    <span className="bg-primary text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+                    <span className="bg-primary text-white text-xs rounded-full w-5 h-5 flex items-center justify-center flex-shrink-0">
                       {conv.unreadCount}
                     </span>
                   )}
                 </div>
-                <p className="text-sm text-muted-foreground">{conv.participantRole}</p>
+                <p className="text-xs sm:text-sm text-muted-foreground">{conv.participantRole}</p>
                 <p className="text-xs text-muted-foreground mt-2 line-clamp-1">{conv.lastMessage}</p>
                 <p className="text-xs text-muted-foreground mt-1">{conv.lastMessageTime}</p>
               </button>
@@ -151,34 +160,38 @@ export default function ChatPage() {
         </div>
 
         {/* Chat Area */}
-        <div className="flex-1 flex flex-col">
+        <div className={`flex-1 flex flex-col ${mobileTab === "chat" ? "flex" : "hidden"} md:flex`}>
           {/* Header */}
-          <div className="p-4 border-b border-border flex justify-between items-center">
-            <div>
-              <h2 className="text-lg font-semibold text-foreground">{selectedConversation?.participantName}</h2>
-              <p className="text-sm text-muted-foreground">{selectedConversation?.participantRole}</p>
+          <div className="p-3 sm:p-4 border-b border-border flex justify-between items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <h2 className="text-base sm:text-lg font-semibold text-foreground truncate">
+                {selectedConversation?.participantName}
+              </h2>
+              <p className="text-xs sm:text-sm text-muted-foreground truncate">
+                {selectedConversation?.participantRole}
+              </p>
             </div>
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" className="text-base bg-transparent">
+            <div className="flex gap-1 sm:gap-2 flex-shrink-0">
+              <Button variant="outline" size="sm" className="text-xs sm:text-sm bg-transparent">
                 Call
               </Button>
-              <Button variant="outline" size="sm" className="text-base bg-transparent">
+              <Button variant="outline" size="sm" className="text-xs sm:text-sm bg-transparent">
                 Info
               </Button>
             </div>
           </div>
 
           {/* Messages */}
-          <div className="flex-1 overflow-auto p-4 space-y-4">
+          <div className="flex-1 overflow-auto p-3 sm:p-4 space-y-4">
             {messages.map((msg) => (
               <div key={msg.id} className={`flex ${msg.sender === "user" ? "justify-end" : "justify-start"}`}>
                 <div
-                  className={`max-w-xs lg:max-w-md px-4 py-2 rounded-lg space-y-1 ${
+                  className={`max-w-xs sm:max-w-sm md:max-w-md px-3 sm:px-4 py-2 rounded-lg space-y-1 ${
                     msg.sender === "user" ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground"
                   }`}
                 >
                   <p className="text-xs opacity-75">{msg.senderName}</p>
-                  <p className="text-base">{msg.text}</p>
+                  <p className="text-sm sm:text-base break-words">{msg.text}</p>
                   <p className="text-xs opacity-60">{msg.timestamp}</p>
                 </div>
               </div>
@@ -186,8 +199,8 @@ export default function ChatPage() {
           </div>
 
           {/* Message Input */}
-          <div className="p-4 border-t border-border space-y-3">
-            <div className="flex gap-3">
+          <div className="p-3 sm:p-4 border-t border-border space-y-2 sm:space-y-3">
+            <div className="flex gap-2 sm:gap-3">
               <Input
                 placeholder="Type your message..."
                 value={messageInput}
@@ -198,9 +211,9 @@ export default function ChatPage() {
                     handleSendMessage()
                   }
                 }}
-                className="py-2 px-3 text-base"
+                className="py-2 px-3 text-sm sm:text-base"
               />
-              <Button onClick={handleSendMessage} className="text-base">
+              <Button onClick={handleSendMessage} className="text-sm sm:text-base px-3 sm:px-6">
                 Send
               </Button>
             </div>
@@ -208,6 +221,33 @@ export default function ChatPage() {
           </div>
         </div>
       </main>
+
+      <div className="fixed bottom-0 left-0 right-0 md:hidden bg-background border-t border-border flex gap-2 p-2 pl-16 z-10">
+        <Button
+          variant={mobileTab === "conversations" ? "default" : "outline"}
+          onClick={() => setMobileTab("conversations")}
+          className="flex-1 text-xs sm:text-sm gap-2"
+        >
+          <MessageCircle className="w-4 h-4" />
+          Conversations
+        </Button>
+        <Button
+          variant={mobileTab === "chat" ? "default" : "outline"}
+          onClick={() => setMobileTab("chat")}
+          className="flex-1 text-xs sm:text-sm gap-2"
+        >
+          <MessageCircle className="w-4 h-4" />
+          Chat
+        </Button>
+      </div>
+
+      <style>{`
+        @media (max-width: 768px) {
+          main {
+            padding-bottom: 3rem;
+          }
+        }
+      `}</style>
     </div>
   )
 }

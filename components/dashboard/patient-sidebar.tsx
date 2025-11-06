@@ -51,7 +51,7 @@ export function PatientSidebar() {
     <>
       {/* Mobile Menu Button */}
       <button
-        className="fixed top-4 left-4 z-40 md:hidden bg-primary text-primary-foreground p-2 rounded-lg hover:opacity-90 transition-opacity"
+        className="fixed top-4 left-4 z-50 md:hidden bg-primary text-primary-foreground p-2 rounded-lg hover:opacity-90 transition-opacity shadow-lg"
         onClick={() => setIsOpen(!isOpen)}
         aria-label={isOpen ? "Close menu" : "Open menu"}
       >
@@ -60,7 +60,7 @@ export function PatientSidebar() {
 
       {/* Sidebar */}
       <aside
-        className={`fixed md:relative top-0 left-0 w-64 h-screen border-r border-border bg-sidebar flex flex-col transition-transform duration-300 ease-out z-30 ${
+        className={`fixed md:relative top-0 left-0 w-64 h-screen border-r border-border bg-sidebar flex flex-col transition-transform duration-300 ease-out z-40 ${
           isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         }`}
       >
@@ -113,7 +113,7 @@ export function PatientSidebar() {
       {/* Mobile Overlay */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-black/50 z-20 md:hidden transition-opacity"
+          className="fixed inset-0 bg-black/50 z-30 md:hidden transition-opacity"
           onClick={() => setIsOpen(false)}
           role="presentation"
         />

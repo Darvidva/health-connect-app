@@ -42,7 +42,7 @@ export default function PatientDashboard() {
       <PatientSidebar />
 
       {/* Main Content */}
-      <main className="flex-1 overflow-auto pt-16 md:pt-0">
+      <main className="flex-1 overflow-auto pl-16 md:pl-0">
         <div className="p-4 sm:p-6 space-y-6">
           {/* Welcome Header */}
           <div>
