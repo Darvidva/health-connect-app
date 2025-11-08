@@ -9,7 +9,7 @@ import { PatientSidebar } from "@/components/dashboard/patient-sidebar"
 import { UpcomingAppointments } from "@/components/dashboard/upcoming-appointments"
 import { HealthSummary } from "@/components/dashboard/health-summary"
 import { PrescriptionsList } from "@/components/dashboard/prescriptions-list"
-import { MessageCircle, FileText, Clock, Calendar } from "lucide-react"
+import { MessageCircle, FileText, Clock, Calendar, Activity } from "lucide-react"
 
 export default function PatientDashboard() {
   const router = useRouter()
@@ -121,6 +121,15 @@ export default function PatientDashboard() {
                   >
                     <Clock className="w-4 h-4 mr-2" />
                     Medication Tracker
+                  </Button>
+                </Link>
+                <Link href="/dashboard/patient/health-tracker" className="block">
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-base py-2 bg-transparent text-sm sm:text-base"
+                  >
+                    <Activity className="w-4 h-4 mr-2" />
+                    Health Tracker
                   </Button>
                 </Link>
               </Card>

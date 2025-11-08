@@ -60,6 +60,7 @@ model Patient {
   emergencyContacts EmergencyContact[]
   familyAccess      FamilyAccess[] @relation("patient")
   medicationLogs    MedicationLog[]
+  healthRecords     HealthRecord[]
 
   @@index([userId])
 }
@@ -171,6 +172,25 @@ model MedicalRecord {
   updatedAt         DateTime  @updatedAt
 
   @@index([patientId, recordDate])
+}
+
+model HealthRecord {
+  id                String    @id @default(cuid())
+  patientId         String
+  patient           Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  
+  date              DateTime  @default(now())
+  bloodPressureSystolic Int?
+  bloodPressureDiastolic Int?
+  bloodSugar        Int?
+  heartRate         Int?
+  weight            Float?
+  notes             String?
+  
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([patientId, date])
 }
 
 model Chat {
