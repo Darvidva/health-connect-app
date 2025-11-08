@@ -78,7 +78,7 @@ export default function BookAppointmentPage() {
     <div className="flex flex-col sm:flex-row h-screen bg-background">
       <PatientSidebar />
 
-      <main className="flex-1 overflow-auto p-4 sm:p-6">
+      <main className="flex-1 overflow-auto p-4 sm:p-6 pt-16 md:pt-4 md:p-6">
         <div className="max-w-4xl mx-auto">
           <div className="mb-4 sm:mb-6">
             <Link href="/dashboard/patient/appointments">

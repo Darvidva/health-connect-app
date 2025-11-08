@@ -58,7 +58,7 @@ export default function EmergencyAlertsPage() {
     <div className="flex h-screen bg-background">
       <HospitalSidebar />
 
-      <main className="flex-1 overflow-auto p-6">
+      <main className="flex-1 overflow-auto p-6 pt-16 md:pt-6">
         <div className="max-w-6xl mx-auto space-y-6">
           <h1 className="text-3xl font-bold text-foreground">Emergency Alerts</h1>
 

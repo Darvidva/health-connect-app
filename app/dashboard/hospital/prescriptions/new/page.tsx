@@ -46,7 +46,7 @@ export default function NewPrescriptionPage() {
     <div className="flex h-screen bg-background">
       <HospitalSidebar />
 
-      <main className="flex-1 overflow-auto p-6">
+      <main className="flex-1 overflow-auto p-6 pt-16 md:pt-6">
         <div className="max-w-2xl mx-auto">
           <div className="mb-6">
             <Link href="/dashboard/hospital/prescriptions">
