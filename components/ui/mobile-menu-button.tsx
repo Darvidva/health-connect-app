@@ -18,13 +18,13 @@ export function MobileMenuButton({ isOpen, onClick }: MobileMenuButtonProps) {
 
   return (
     <button
-      className="fixed top-4 left-4 z-50 md:hidden p-2 rounded-lg transition-all duration-300 bg-primary hover:bg-primary/90 shadow-lg focus:outline-none focus:ring-2 focus:ring-primary/50"
+      className="fixed top-4 left-4 z-50 md:hidden p-2 rounded-lg transition-all duration-300 bg-primary hover:bg-primary/90 shadow-lg focus:outline-none focus:ring-2 focus:ring-primary/50 pointer-events-auto"
       onClick={onClick}
       aria-label={isOpen ? "Close menu" : "Open menu"}
       aria-expanded={isOpen}
       aria-controls="mobile-sidebar"
     >
-      <div className="w-6 h-6 flex flex-col justify-center gap-1.5">
+      <div className="w-6 h-6 flex flex-col justify-center gap-1.5 text-white">
         <svg
           className={`w-6 h-6 transition-transform duration-300 ${isOpen ? "hidden" : "block"}`}
           fill="none"
