@@ -120,8 +120,8 @@ export default function ChatPage() {
     <div className="flex h-screen bg-background flex-col md:flex-row">
       <SidebarComponent />
 
-      <main className="flex-1 flex flex-col md:flex-row overflow-hidden pl-16 md:pl-0">
-        {/* Conversations List - Hidden on mobile, shown on tabs */}
+      {/* Conversations List - Hidden on mobile, shown on tabs */}
+      <main className="flex-1 flex flex-col md:flex-row overflow-hidden pl-16 md:pl-0 pt-16 md:pt-0">
         <div
           className={`w-full md:w-80 border-r border-border flex flex-col ${mobileTab === "conversations" ? "flex" : "hidden"} md:flex`}
         >
