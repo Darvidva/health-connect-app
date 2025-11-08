@@ -3,18 +3,7 @@
 import Link from "next/link"
 import { useRouter, usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
-import {
-  LayoutDashboard,
-  FileText,
-  Pill,
-  Calendar,
-  Clock,
-  MessageCircle,
-  Settings,
-  LogOut,
-  Menu,
-  X,
-} from "lucide-react"
+import { MobileMenuButton } from "@/components/ui/mobile-menu-button"
 import { useState, useEffect } from "react"
 
 export function PatientSidebar() {
@@ -34,13 +23,13 @@ export function PatientSidebar() {
   }
 
   const navItems = [
-    { href: "/dashboard/patient", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/dashboard/patient/medical-history", label: "Medical History", icon: FileText },
-    { href: "/dashboard/patient/prescriptions", label: "Prescriptions", icon: Pill },
-    { href: "/dashboard/patient/appointments", label: "Appointments", icon: Calendar },
-    { href: "/dashboard/patient/medication-tracker", label: "Medication Tracker", icon: Clock },
-    { href: "/chat", label: "Messages", icon: MessageCircle },
-    { href: "/dashboard/patient/settings", label: "Settings", icon: Settings },
+    { href: "/dashboard/patient", label: "Dashboard", emoji: "📊" },
+    { href: "/dashboard/patient/medical-history", label: "Medical History", emoji: "📋" },
+    { href: "/dashboard/patient/prescriptions", label: "Prescriptions", emoji: "💊" },
+    { href: "/dashboard/patient/appointments", label: "Appointments", emoji: "📅" },
+    { href: "/dashboard/patient/medication-tracker", label: "Medication Tracker", emoji: "🕐" },
+    { href: "/chat", label: "Messages", emoji: "💬" },
+    { href: "/dashboard/patient/settings", label: "Settings", emoji: "⚙️" },
   ]
 
   if (!isMounted) {
@@ -49,17 +38,11 @@ export function PatientSidebar() {
 
   return (
     <>
-      {/* Mobile Menu Button */}
-      <button
-        className="fixed top-4 left-4 z-50 md:hidden bg-primary text-primary-foreground p-2 rounded-lg hover:opacity-90 transition-opacity shadow-lg"
-        onClick={() => setIsOpen(!isOpen)}
-        aria-label={isOpen ? "Close menu" : "Open menu"}
-      >
-        {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-      </button>
+      <MobileMenuButton isOpen={isOpen} onClick={() => setIsOpen(!isOpen)} />
 
       {/* Sidebar */}
       <aside
+        id="mobile-sidebar"
         className={`fixed md:relative top-0 left-0 w-64 h-screen border-r border-border bg-sidebar flex flex-col transition-transform duration-300 ease-out z-40 ${
           isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         }`}
@@ -79,7 +62,6 @@ export function PatientSidebar() {
         {/* Navigation */}
         <nav className="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
           {navItems.map((item) => {
-            const IconComponent = item.icon
             const isActive = pathname === item.href
             return (
               <Link key={item.href} href={item.href} onClick={() => setIsOpen(false)}>
@@ -88,9 +70,9 @@ export function PatientSidebar() {
                   className="w-full justify-start text-sm sm:text-base py-2 px-4 transition-colors"
                   title={item.label}
                 >
-                  <IconComponent className="w-5 h-5 mr-2 flex-shrink-0" />
+                  <span className="mr-2 text-lg">{item.emoji}</span>
                   <span className="hidden sm:inline">{item.label}</span>
-                  <span className="sm:hidden text-xs font-semibold">{item.label}</span>
+                  <span className="sm:hidden text-xs font-semibold">{item.label.substring(0, 1)}</span>
                 </Button>
               </Link>
             )
@@ -104,8 +86,8 @@ export function PatientSidebar() {
             className="w-full text-sm sm:text-base py-2 px-4 bg-transparent hover:bg-destructive hover:text-destructive-foreground transition-colors"
             onClick={handleLogout}
           >
-            <LogOut className="w-5 h-5 mr-2 flex-shrink-0" />
-            <span className=" sm:inline">Logout</span>
+            <span className="mr-2 text-lg">🚪</span>
+            <span className="hidden sm:inline">Logout</span>
           </Button>
         </div>
       </aside>

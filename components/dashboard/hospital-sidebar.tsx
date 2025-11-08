@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useRouter, usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
-import { LayoutDashboard, Users, Calendar, Pill, MessageCircle, LogOut, Menu, X } from "lucide-react"
+import { MobileMenuButton } from "@/components/ui/mobile-menu-button"
 import { useState, useEffect } from "react"
 
 export function HospitalSidebar() {
@@ -23,11 +23,11 @@ export function HospitalSidebar() {
   }
 
   const navItems = [
-    { href: "/dashboard/hospital", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/dashboard/hospital/patients", label: "Patients", icon: Users },
-    { href: "/dashboard/hospital/appointments", label: "Appointments", icon: Calendar },
-    { href: "/dashboard/hospital/prescriptions", label: "Prescriptions", icon: Pill },
-    { href: "/chat", label: "Messages", icon: MessageCircle },
+    { href: "/dashboard/hospital", label: "Dashboard", emoji: "📊" },
+    { href: "/dashboard/hospital/patients", label: "Patients", emoji: "👥" },
+    { href: "/dashboard/hospital/appointments", label: "Appointments", emoji: "📅" },
+    { href: "/dashboard/hospital/prescriptions", label: "Prescriptions", emoji: "💊" },
+    { href: "/chat", label: "Messages", emoji: "💬" },
   ]
 
   if (!isMounted) {
@@ -36,17 +36,11 @@ export function HospitalSidebar() {
 
   return (
     <>
-      {/* Mobile Menu Button */}
-      <button
-        className="fixed top-4 left-4 z-50 md:hidden bg-primary text-primary-foreground p-2 rounded-lg hover:opacity-90 transition-opacity shadow-lg"
-        onClick={() => setIsOpen(!isOpen)}
-        aria-label={isOpen ? "Close menu" : "Open menu"}
-      >
-        {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-      </button>
+      <MobileMenuButton isOpen={isOpen} onClick={() => setIsOpen(!isOpen)} />
 
       {/* Sidebar */}
       <aside
+        id="mobile-sidebar"
         className={`fixed md:relative top-0 left-0 w-64 h-screen border-r border-border bg-sidebar flex flex-col transition-transform duration-300 ease-out z-40 ${
           isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         }`}
@@ -66,7 +60,6 @@ export function HospitalSidebar() {
         {/* Navigation */}
         <nav className="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
           {navItems.map((item) => {
-            const IconComponent = item.icon
             const isActive = pathname === item.href
             return (
               <Link key={item.href} href={item.href} onClick={() => setIsOpen(false)}>
@@ -75,9 +68,9 @@ export function HospitalSidebar() {
                   className="w-full justify-start text-sm sm:text-base py-2 px-4 transition-colors"
                   title={item.label}
                 >
-                  <IconComponent className="w-5 h-5 mr-2 flex-shrink-0" />
+                  <span className="mr-2 text-lg">{item.emoji}</span>
                   <span className="hidden sm:inline">{item.label}</span>
-                  <span className="sm:hidden text-xs font-semibold">{item.label}</span>
+                  <span className="sm:hidden text-xs font-semibold">{item.label.substring(0, 1)}</span>
                 </Button>
               </Link>
             )
@@ -91,8 +84,8 @@ export function HospitalSidebar() {
             className="w-full text-sm sm:text-base py-2 px-4 bg-transparent hover:bg-destructive hover:text-destructive-foreground transition-colors"
             onClick={handleLogout}
           >
-            <LogOut className="w-5 h-5 mr-2 flex-shrink-0" />
-            <span className="sm:inline">Logout</span>
+            <span className="mr-2 text-lg">🚪</span>
+            <span className="hidden sm:inline">Logout</span>
           </Button>
         </div>
       </aside>
