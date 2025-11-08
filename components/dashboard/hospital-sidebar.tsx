@@ -5,6 +5,7 @@ import { useRouter, usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { MobileMenuButton } from "@/components/ui/mobile-menu-button"
 import { useState, useEffect } from "react"
+import { LayoutDashboard, Users, Calendar, Pill, MessageCircle, LogOut } from "lucide-react"
 
 export function HospitalSidebar() {
   const router = useRouter()
@@ -23,11 +24,11 @@ export function HospitalSidebar() {
   }
 
   const navItems = [
-    { href: "/dashboard/hospital", label: "Dashboard", emoji: "📊" },
-    { href: "/dashboard/hospital/patients", label: "Patients", emoji: "👥" },
-    { href: "/dashboard/hospital/appointments", label: "Appointments", emoji: "📅" },
-    { href: "/dashboard/hospital/prescriptions", label: "Prescriptions", emoji: "💊" },
-    { href: "/chat", label: "Messages", emoji: "💬" },
+    { href: "/dashboard/hospital", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/dashboard/hospital/patients", label: "Patients", icon: Users },
+    { href: "/dashboard/hospital/appointments", label: "Appointments", icon: Calendar },
+    { href: "/dashboard/hospital/prescriptions", label: "Prescriptions", icon: Pill },
+    { href: "/chat", label: "Messages", icon: MessageCircle },
   ]
 
   if (!isMounted) {
@@ -61,6 +62,7 @@ export function HospitalSidebar() {
         <nav className="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
           {navItems.map((item) => {
             const isActive = pathname === item.href
+            const Icon = item.icon
             return (
               <Link key={item.href} href={item.href} onClick={() => setIsOpen(false)}>
                 <Button
@@ -68,9 +70,8 @@ export function HospitalSidebar() {
                   className="w-full justify-start text-sm sm:text-base py-2 px-4 transition-colors"
                   title={item.label}
                 >
-                  <span className="mr-2 text-lg">{item.emoji}</span>
-                  <span className="hidden sm:inline">{item.label}</span>
-                  <span className="sm:hidden text-xs font-semibold">{item.label.substring(0, 1)}</span>
+                  <Icon className="w-5 h-5 mr-3 flex-shrink-0" />
+                  <span>{item.label}</span>
                 </Button>
               </Link>
             )
@@ -84,8 +85,8 @@ export function HospitalSidebar() {
             className="w-full text-sm sm:text-base py-2 px-4 bg-transparent hover:bg-destructive hover:text-destructive-foreground transition-colors"
             onClick={handleLogout}
           >
-            <span className="mr-2 text-lg">🚪</span>
-            <span className="hidden sm:inline">Logout</span>
+            <LogOut className="w-5 h-5 mr-3" />
+            <span>Logout</span>
           </Button>
         </div>
       </aside>
