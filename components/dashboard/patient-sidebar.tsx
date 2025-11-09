@@ -28,7 +28,7 @@ export function PatientSidebar() {
     { href: "/dashboard/patient/medical-history", label: "Medical History", icon: FileText },
     { href: "/dashboard/patient/prescriptions", label: "Prescriptions", icon: Pill },
     { href: "/dashboard/patient/appointments", label: "Appointments", icon: Calendar },
-    { href: "/dashboard/patient/medication-tracker", label: "Medication Tracker", icon: Clock },
+    { href: "/dashboard/patient/health-tracker", label: "Health Tracker", icon: Clock },
     { href: "/chat", label: "Messages", icon: MessageCircle },
     { href: "/dashboard/patient/settings", label: "Settings", icon: Settings },
   ]
