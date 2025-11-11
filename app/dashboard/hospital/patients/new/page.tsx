@@ -19,6 +19,7 @@ export default function NewPatientPage() {
     phone: "",
     dateOfBirth: "",
     bloodType: "",
+    condition: "",
     allergies: "",
   })
 
@@ -31,9 +32,31 @@ export default function NewPatientPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    // In production, this would create a new patient via API
-    console.log("Creating patient:", formData)
-    router.push("/dashboard/hospital/patients")
+    
+    try {
+      const response = await fetch("/api/patients", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(formData),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        console.error("Error creating patient:", errorData.error)
+        alert(`Error: ${errorData.error}`)
+        return
+      }
+
+      const newPatient = await response.json()
+      console.log("Patient created successfully:", newPatient)
+      alert("Patient created successfully!")
+      router.push("/dashboard/hospital/patients")
+    } catch (error) {
+      console.error("Error submitting form:", error)
+      alert("Failed to create patient. Please try again.")
+    }
   }
 
   return (
@@ -136,6 +159,29 @@ export default function NewPatientPage() {
                     <option value="B-">B-</option>
                     <option value="AB+">AB+</option>
                     <option value="AB-">AB-</option>
+                  </select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="condition" className="text-sm sm:text-base font-medium">
+                    Primary Condition / Diagnosis
+                  </Label>
+                  <select
+                    id="condition"
+                    name="condition"
+                    value={formData.condition}
+                    onChange={handleChange}
+                    className="w-full px-3 py-2 border border-input rounded-md text-base"
+                    required
+                  >
+                    <option value="">Select a condition</option>
+                    <option value="Diabetes">Diabetes</option>
+                    <option value="Hypertension">Hypertension</option>
+                    <option value="Asthma">Asthma</option>
+                    <option value="Arthritis">Arthritis</option>
+                    <option value="COPD">COPD</option>
+                    <option value="Heart Disease">Heart Disease</option>
+                    <option value="Other">Other</option>
                   </select>
                 </div>
 

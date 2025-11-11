@@ -8,7 +8,9 @@ import { Card } from "@/components/ui/card"
 import { HospitalSidebar } from "@/components/dashboard/hospital-sidebar"
 import { StatsOverview } from "@/components/dashboard/stats-overview"
 import { RecentAppointments } from "@/components/dashboard/recent-appointments"
-import { PatientsTable } from "@/components/dashboard/patients-table"
+import { PatientConditionChart } from "@/components/dashboard/patient-condition-chart"
+import { PatientStatusChart } from "@/components/dashboard/patient-status-chart"
+import { PatientStatusTable } from "@/components/dashboard/patient-status-table"
 import { Plus } from "lucide-react"
 
 export default function HospitalDashboard() {
@@ -61,55 +63,22 @@ export default function HospitalDashboard() {
           {/* Stats Overview */}
           <StatsOverview />
 
-          <div className="grid lg:grid-cols-3 gap-6">
-            {/* Recent Appointments */}
-            <div className="lg:col-span-2 overflow-x-auto">
-              <RecentAppointments />
+          {/* Charts Section */}
+          <div className="grid lg:grid-cols-2 gap-6">
+            {/* Patient Condition Distribution Chart */}
+            <div className="overflow-x-auto">
+              <PatientConditionChart />
             </div>
 
-            {/* Quick Actions */}
-            <Card className="p-6 space-y-4 h-fit">
-              <h3 className="text-lg font-semibold text-foreground">Quick Actions</h3>
-              <div className="space-y-3">
-                <Link href="/dashboard/hospital/patients">
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-base py-2 bg-transparent text-sm sm:text-base"
-                  >
-                    View All Patients
-                  </Button>
-                </Link>
-                <Link href="/dashboard/hospital/appointments">
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-base py-2 bg-transparent text-sm sm:text-base"
-                  >
-                    Manage Appointments
-                  </Button>
-                </Link>
-                <Link href="/dashboard/hospital/prescriptions">
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-base py-2 bg-transparent text-sm sm:text-base"
-                  >
-                    Send Prescriptions
-                  </Button>
-                </Link>
-                <Link href="/chat">
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-base py-2 bg-transparent text-sm sm:text-base"
-                  >
-                    Patient Messages
-                  </Button>
-                </Link>
-              </div>
-            </Card>
+            {/* Patient Status Overview Chart */}
+            <div className="overflow-x-auto">
+              <PatientStatusChart />
+            </div>
           </div>
 
-          {/* Recent Patients */}
+          {/* Patient Status Overview Table */}
           <div className="overflow-x-auto">
-            <PatientsTable />
+            <PatientStatusTable />
           </div>
         </div>
       </main>

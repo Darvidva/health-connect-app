@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card"
 import { HospitalSidebar } from "@/components/dashboard/hospital-sidebar"
 import { HealthTrackerChart } from "@/components/dashboard/health-tracker-chart"
 import { HealthTrackerForm, type HealthData } from "@/components/dashboard/health-tracker-form"
+import { HealthRecordsTable } from "@/components/dashboard/health-records-table"
 import { ArrowLeft } from "lucide-react"
 import { useParams } from "next/navigation"
 
@@ -106,6 +107,9 @@ export default function PatientHealthTrackerPage() {
               )}
             </div>
           </div>
+
+          {/* Health Records Table */}
+          {!loading && <HealthRecordsTable records={records} />}
         </div>
       </main>
     </div>

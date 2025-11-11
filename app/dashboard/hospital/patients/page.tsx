@@ -5,17 +5,19 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
+import { Badge } from "@/components/ui/badge"
 import { HospitalSidebar } from "@/components/dashboard/hospital-sidebar"
+import { AlertCircle, Clock, CheckCircle2 } from "lucide-react"
 
 export default function PatientsPage() {
   const [searchTerm, setSearchTerm] = useState("")
 
   const patients = [
-    { id: "1", name: "Sarah Johnson", email: "sarah@email.com", age: 72, status: "active" },
-    { id: "2", name: "Michael Chen", email: "michael@email.com", age: 68, status: "active" },
-    { id: "3", name: "Eleanor Davis", email: "eleanor@email.com", age: 75, status: "active" },
-    { id: "4", name: "Robert Martinez", email: "robert@email.com", age: 70, status: "follow-up" },
-    { id: "5", name: "Patricia Williams", email: "patricia@email.com", age: 73, status: "follow-up" },
+    { id: "1", name: "Sarah Johnson", email: "sarah@email.com", age: 62, condition: "Diabetes", status: "stable", lastUpdate: "2 hours ago" },
+    { id: "2", name: "Michael Chen", email: "michael@email.com", age: 58, condition: "Hypertension", status: "monitor", lastUpdate: "30 minutes ago" },
+    { id: "3", name: "Eleanor Davis", email: "eleanor@email.com", age: 75, condition: "COPD", status: "alert", lastUpdate: "15 minutes ago" },
+    { id: "4", name: "Robert Martinez", email: "robert@email.com", age: 70, condition: "Arthritis", status: "stable", lastUpdate: "1 hour ago" },
+    { id: "5", name: "Patricia Williams", email: "patricia@email.com", age: 73, condition: "Asthma", status: "monitor", lastUpdate: "45 minutes ago" },
   ]
 
   const filtered = patients.filter(
@@ -23,6 +25,31 @@ export default function PatientsPage() {
       p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       p.email.toLowerCase().includes(searchTerm.toLowerCase()),
   )
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case "stable":
+        return (
+          <Badge className="bg-green-100 text-green-800 flex items-center gap-2 w-fit">
+            🟢 Stable
+          </Badge>
+        )
+      case "monitor":
+        return (
+          <Badge className="bg-orange-100 text-orange-800 flex items-center gap-2 w-fit">
+            🟠 Monitor
+          </Badge>
+        )
+      case "alert":
+        return (
+          <Badge className="bg-red-100 text-red-800 flex items-center gap-2 w-fit">
+            🔴 Alert
+          </Badge>
+        )
+      default:
+        return null
+    }
+  }
 
   return (
     <div className="flex h-screen bg-background">
@@ -52,38 +79,34 @@ export default function PatientsPage() {
                 <thead>
                   <tr className="border-b border-border">
                     <th className="text-left py-3 px-4 font-semibold text-foreground">Name</th>
-                    <th className="text-left py-3 px-4 font-semibold text-foreground">Email</th>
                     <th className="text-left py-3 px-4 font-semibold text-foreground">Age</th>
+                    <th className="text-left py-3 px-4 font-semibold text-foreground">Condition</th>
                     <th className="text-left py-3 px-4 font-semibold text-foreground">Status</th>
+                    <th className="text-left py-3 px-4 font-semibold text-foreground">Last Update</th>
                     <th className="text-left py-3 px-4 font-semibold text-foreground">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filtered.map((patient) => (
-                    <tr key={patient.id} className="border-b border-border hover:bg-secondary/30">
-                      <td className="py-3 px-4 text-foreground font-medium">{patient.name}</td>
-                      <td className="py-3 px-4 text-muted-foreground">{patient.email}</td>
-                      <td className="py-3 px-4 text-foreground">{patient.age}</td>
-                      <td className="py-3 px-4">
-                        <span
-                          className={`px-3 py-1 rounded-full text-xs font-medium ${
-                            patient.status === "active"
-                              ? "bg-green-100 text-green-800"
-                              : "bg-orange-100 text-orange-800"
-                          }`}
-                        >
-                          {patient.status === "active" ? "Active" : "Follow-up"}
-                        </span>
+                    <tr key={patient.id} className="border-b border-border hover:bg-secondary/30 transition-colors">
+                      <td className="py-4 px-4 text-foreground font-medium">{patient.name}</td>
+                      <td className="py-4 px-4 text-foreground">{patient.age}</td>
+                      <td className="py-4 px-4 text-muted-foreground">{patient.condition}</td>
+                      <td className="py-4 px-4">
+                        <div className="flex items-center gap-2">{getStatusBadge(patient.status)}</div>
                       </td>
-                      <td className="py-3 px-4 flex gap-2">
-                        <Link href={`/dashboard/hospital/patients/${patient.id}`}>
+                      <td className="py-4 px-4 text-sm text-muted-foreground">{patient.lastUpdate}</td>
+                      <td className="py-4 px-4 flex gap-2">
+                        <Link href={`/dashboard/hospital/patients/${patient.id}/health-tracker`}>
                           <Button variant="outline" size="sm" className="text-xs bg-transparent">
-                            View
+                            View Record
                           </Button>
                         </Link>
-                        <Button variant="outline" size="sm" className="text-xs bg-transparent">
-                          Edit
-                        </Button>
+                        <Link href={`/dashboard/hospital/patients/${patient.id}/edit`}>
+                          <Button variant="outline" size="sm" className="text-xs bg-transparent">
+                            Edit
+                          </Button>
+                        </Link>
                       </td>
                     </tr>
                   ))}
