@@ -1,60 +1,118 @@
 import { NextRequest, NextResponse } from "next/server"
-
-// In-memory storage for patients (replace with database later)
-const patients: any[] = []
+import { prisma } from "../../../lib/prisma"
+import { hashPassword } from "../../../lib/auth"
+import { getAuthenticatedUser } from "../../../lib/serverAuth"
+import { randomBytes } from "crypto"
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json()
+    const caller = await getAuthenticatedUser(request)
+    if (!caller) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
 
-    const { name, email, phone, dateOfBirth, bloodType, condition, allergies } = body
+    // Only hospital/doctor/admin can create patients
+    if (!["DOCTOR", "ADMIN", "HOSPITAL"].includes(caller.role)) {
+      return NextResponse.json(
+        { error: "Forbidden: only doctors/admins can create patients" },
+        { status: 403 }
+      )
+    }
+
+    const body = await request.json()
+    const { name, email, phone, dateOfBirth, bloodType, medicalConditions, allergies } = body
 
     // Validation
-    if (!name || !email || !condition) {
+    if (!name || !email || !medicalConditions) {
       return NextResponse.json(
-        { error: "Name, email, and condition are required" },
+        { error: "Name, email, and medicalConditions are required" },
         { status: 400 }
       )
     }
 
-    // Create new patient record
-    const newPatient = {
-      id: Math.random().toString(36).substr(2, 9),
-      name,
-      email,
-      phone: phone || null,
-      dateOfBirth: dateOfBirth || null,
-      bloodType: bloodType || null,
-      condition,
-      allergies: allergies || null,
-      createdAt: new Date().toISOString(),
-      status: "active",
+    // Check if email already exists
+    const existing = await prisma.user.findUnique({ where: { email } })
+    if (existing) {
+      return NextResponse.json({ error: "Email already in use" }, { status: 409 })
     }
 
-    // Store patient (in production, save to database)
-    patients.push(newPatient)
+    // Generate temporary password
+    const tempPassword = randomBytes(9).toString("base64url")
+    const hashedPassword = await hashPassword(tempPassword)
 
-    console.log("[v0] Patient created:", newPatient)
+    // Create user first
+    const user = await prisma.user.create({
+      data: {
+        name,
+        email,
+        password: hashedPassword,
+        role: "PATIENT",
+      },
+    })
 
-    return NextResponse.json(newPatient, { status: 201 })
+    // Then create patient record linked to user
+    const patient = await prisma.patient.create({
+      data: {
+        userId: user.id,
+        phone: phone || null,
+        dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null,
+        bloodType: bloodType || null,
+        medicalConditions: medicalConditions || null,
+        allergies: allergies || null,
+      },
+    })
+
+    console.log("[v0] Patient created successfully:", { user, patient })
+
+    // For demo: return temp password (in production, send via email instead)
+    return NextResponse.json(
+      {
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+        },
+        patient: {
+          id: patient.id,
+          phone: patient.phone,
+          bloodType: patient.bloodType,
+          medicalConditions: patient.medicalConditions,
+          allergies: patient.allergies,
+        },
+        tempPassword,
+        message: "Patient account created. Share this temporary password with the patient.",
+      },
+      { status: 201 }
+    )
   } catch (error) {
     console.error("[v0] Error creating patient:", error)
     return NextResponse.json(
-      { error: "Failed to create patient" },
+      { error: "Server error creating patient", details: String(error) },
       { status: 500 }
     )
   }
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
-    // Return all patients
-    return NextResponse.json(patients, { status: 200 })
+    const caller = await getAuthenticatedUser(request)
+    if (!caller) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
+    // Fetch all patients
+    const patients = await prisma.patient.findMany({
+      include: {
+        user: {
+          select: { id: true, name: true, email: true, role: true },
+        },
+      },
+    })
+
+    return NextResponse.json({ patients }, { status: 200 })
   } catch (error) {
     console.error("[v0] Error fetching patients:", error)
-    return NextResponse.json(
-      { error: "Failed to fetch patients" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Server error fetching patients" }, { status: 500 })
   }
 }

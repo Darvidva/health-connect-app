@@ -18,7 +18,7 @@ interface PatientData {
   phone: string
   dateOfBirth: string
   bloodType: string
-  condition: string
+  medicalConditions: string
   allergies: string
 }
 
@@ -33,7 +33,7 @@ export default function EditPatientPage() {
     phone: "",
     dateOfBirth: "",
     bloodType: "",
-    condition: "",
+    medicalConditions: "",
     allergies: "",
   })
 
@@ -46,61 +46,24 @@ export default function EditPatientPage() {
 
   const fetchPatient = async () => {
     try {
-      // For now, using mock data - replace with actual API call
-      const mockPatients: Record<string, PatientData> = {
-        "1": {
-          name: "Sarah Johnson",
-          email: "sarah@email.com",
-          phone: "(555) 123-4567",
-          dateOfBirth: "1962-05-15",
-          bloodType: "O+",
-          condition: "Diabetes",
-          allergies: "Penicillin",
-        },
-        "2": {
-          name: "Michael Chen",
-          email: "michael@email.com",
-          phone: "(555) 234-5678",
-          dateOfBirth: "1966-08-22",
-          bloodType: "A+",
-          condition: "Hypertension",
-          allergies: "None",
-        },
-        "3": {
-          name: "Eleanor Davis",
-          email: "eleanor@email.com",
-          phone: "(555) 345-6789",
-          dateOfBirth: "1949-03-10",
-          bloodType: "B+",
-          condition: "COPD",
-          allergies: "Aspirin",
-        },
-        "4": {
-          name: "Robert Martinez",
-          email: "robert@email.com",
-          phone: "(555) 456-7890",
-          dateOfBirth: "1954-12-05",
-          bloodType: "AB-",
-          condition: "Arthritis",
-          allergies: "None",
-        },
-        "5": {
-          name: "Patricia Williams",
-          email: "patricia@email.com",
-          phone: "(555) 567-8901",
-          dateOfBirth: "1951-07-18",
-          bloodType: "O-",
-          condition: "Asthma",
-          allergies: "Sulfa drugs",
-        },
-      }
-
-      if (mockPatients[patientId]) {
-        setFormData(mockPatients[patientId])
-      }
-      setLoading(false)
+      setLoading(true)
+      const response = await fetch(`/api/patients/${patientId}`, { credentials: "include" })
+      if (!response.ok) throw new Error("Failed to fetch patient")
+      
+      const patient = await response.json()
+      setFormData({
+        name: patient.user?.name || "",
+        email: patient.user?.email || "",
+        phone: patient.phone || "",
+        dateOfBirth: patient.dateOfBirth ? new Date(patient.dateOfBirth).toISOString().split("T")[0] : "",
+        bloodType: patient.bloodType || "",
+        medicalConditions: patient.medicalConditions || "",
+        allergies: patient.allergies || "",
+      })
     } catch (error) {
       console.error("[v0] Failed to fetch patient:", error)
+      alert("Failed to load patient data")
+    } finally {
       setLoading(false)
     }
   }
@@ -260,13 +223,13 @@ export default function EditPatientPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="condition" className="text-sm sm:text-base font-medium">
+                  <Label htmlFor="medicalConditions" className="text-sm sm:text-base font-medium">
                     Primary Condition / Diagnosis
                   </Label>
                   <select
-                    id="condition"
-                    name="condition"
-                    value={formData.condition}
+                    id="medicalConditions"
+                    name="medicalConditions"
+                    value={formData.medicalConditions}
                     onChange={handleChange}
                     className="w-full px-3 py-2 border border-input rounded-md text-base"
                     required

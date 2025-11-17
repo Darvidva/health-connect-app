@@ -1,38 +1,26 @@
 import { NextRequest, NextResponse } from "next/server"
+import { prisma } from "../../../../lib/prisma"
+import { getAuthenticatedUser } from "../../../../lib/serverAuth"
 
-// In-memory storage for patients (replace with database later)
-let patients: any[] = [
-  {
-    id: "1",
-    name: "Sarah Johnson",
-    email: "sarah@email.com",
-    phone: "(555) 123-4567",
-    dateOfBirth: "1962-05-15",
-    bloodType: "O+",
-    condition: "Diabetes",
-    allergies: "Penicillin",
-    status: "active",
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: "2",
-    name: "Michael Chen",
-    email: "michael@email.com",
-    phone: "(555) 234-5678",
-    dateOfBirth: "1966-08-22",
-    bloodType: "A+",
-    condition: "Hypertension",
-    allergies: "None",
-    status: "active",
-    createdAt: new Date().toISOString(),
-  },
-]
-
-export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(request: NextRequest, context: any) {
   try {
-    const patientId = params.id
+    const params = typeof context?.params?.then === "function" ? await context.params : context?.params
+    const patientId = params?.id
 
-    const patient = patients.find((p) => p.id === patientId)
+    if (!patientId) {
+      return NextResponse.json({ error: "Patient ID is required" }, { status: 400 })
+    }
+
+    // Fetch patient with user details
+    const patient = await prisma.patient.findUnique({
+      where: { id: patientId },
+      include: {
+        user: {
+          select: { id: true, name: true, email: true, role: true },
+        },
+      },
+    })
+
     if (!patient) {
       return NextResponse.json({ error: "Patient not found" }, { status: 404 })
     }
@@ -47,40 +35,61 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
   }
 }
 
-export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
+export async function PUT(request: NextRequest, context: any) {
   try {
-    const patientId = params.id
-    const body = await request.json()
+    const caller = await getAuthenticatedUser(request)
+    if (!caller) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
 
-    const { name, email, phone, dateOfBirth, bloodType, condition, allergies } = body
+    const params = typeof context?.params?.then === "function" ? await context.params : context?.params
+    const patientId = params?.id
+
+    if (!patientId) {
+      return NextResponse.json({ error: "Patient ID is required" }, { status: 400 })
+    }
+
+    const body = await request.json()
+    const { name, email, phone, dateOfBirth, bloodType, medicalConditions, allergies } = body
 
     // Validation
-    if (!name || !email || !condition) {
+    if (!name || !email || !medicalConditions) {
       return NextResponse.json(
-        { error: "Name, email, and condition are required" },
+        { error: "Name, email, and medicalConditions are required" },
         { status: 400 }
       )
     }
 
-    // Find and update patient
-    const patientIndex = patients.findIndex((p) => p.id === patientId)
-    if (patientIndex === -1) {
+    // Check if patient exists
+    const patient = await prisma.patient.findUnique({ where: { id: patientId } })
+    if (!patient) {
       return NextResponse.json({ error: "Patient not found" }, { status: 404 })
     }
 
-    const updatedPatient = {
-      ...patients[patientIndex],
-      name,
-      email,
-      phone: phone || null,
-      dateOfBirth: dateOfBirth || null,
-      bloodType: bloodType || null,
-      condition,
-      allergies: allergies || null,
-      updatedAt: new Date().toISOString(),
-    }
+    // Update both User and Patient records
+    const updatedUser = await prisma.user.update({
+      where: { id: patient.userId },
+      data: {
+        name,
+        email,
+      },
+    })
 
-    patients[patientIndex] = updatedPatient
+    const updatedPatient = await prisma.patient.update({
+      where: { id: patientId },
+      data: {
+        phone: phone || null,
+        dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null,
+        bloodType: bloodType || null,
+        medicalConditions: medicalConditions || null,
+        allergies: allergies || null,
+      },
+      include: {
+        user: {
+          select: { id: true, name: true, email: true, role: true },
+        },
+      },
+    })
 
     console.log("[v0] Patient updated:", updatedPatient)
 

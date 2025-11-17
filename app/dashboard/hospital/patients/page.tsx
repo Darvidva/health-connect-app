@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -11,43 +11,73 @@ import { AlertCircle, Clock, CheckCircle2 } from "lucide-react"
 
 export default function PatientsPage() {
   const [searchTerm, setSearchTerm] = useState("")
+  const [patients, setPatients] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
-  const patients = [
-    { id: "1", name: "Sarah Johnson", email: "sarah@email.com", age: 62, condition: "Diabetes", status: "stable", lastUpdate: "2 hours ago" },
-    { id: "2", name: "Michael Chen", email: "michael@email.com", age: 58, condition: "Hypertension", status: "monitor", lastUpdate: "30 minutes ago" },
-    { id: "3", name: "Eleanor Davis", email: "eleanor@email.com", age: 75, condition: "COPD", status: "alert", lastUpdate: "15 minutes ago" },
-    { id: "4", name: "Robert Martinez", email: "robert@email.com", age: 70, condition: "Arthritis", status: "stable", lastUpdate: "1 hour ago" },
-    { id: "5", name: "Patricia Williams", email: "patricia@email.com", age: 73, condition: "Asthma", status: "monitor", lastUpdate: "45 minutes ago" },
-  ]
+  useEffect(() => {
+    fetchPatients()
+  }, [])
 
-  const filtered = patients.filter(
-    (p) =>
-      p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.email.toLowerCase().includes(searchTerm.toLowerCase()),
-  )
+  const fetchPatients = async () => {
+    try {
+      setLoading(true)
+      setError(null)
+      const res = await fetch("/api/patients", { credentials: "include" })
+      if (!res.ok) throw new Error("Failed to fetch patients")
+      const data = await res.json()
+      setPatients(data.patients || [])
+    } catch (err: any) {
+      console.error("Failed to fetch patients:", err)
+      setError(err?.message || "Unknown error")
+    } finally {
+      setLoading(false)
+    }
+  }
 
-  const getStatusBadge = (status: string) => {
+  const filtered = patients.filter((p) => {
+    const name = p.user?.name || p.name || ""
+    const email = p.user?.email || ""
+    return (
+      name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      email.toLowerCase().includes(searchTerm.toLowerCase())
+    )
+  })
+
+  const getStatusBadge = (status?: string) => {
+    // For now, derive a simple badge from presence of medicalConditions or show N/A
+    if (!status) {
+      return <Badge className="bg-gray-100 text-gray-800">N/A</Badge>
+    }
     switch (status) {
       case "stable":
         return (
-          <Badge className="bg-green-100 text-green-800 flex items-center gap-2 w-fit">
-            🟢 Stable
-          </Badge>
+          <Badge className="bg-green-100 text-green-800 flex items-center gap-2 w-fit">🟢 Stable</Badge>
         )
       case "monitor":
         return (
-          <Badge className="bg-orange-100 text-orange-800 flex items-center gap-2 w-fit">
-            🟠 Monitor
-          </Badge>
+          <Badge className="bg-orange-100 text-orange-800 flex items-center gap-2 w-fit">🟠 Monitor</Badge>
         )
       case "alert":
         return (
-          <Badge className="bg-red-100 text-red-800 flex items-center gap-2 w-fit">
-            🔴 Alert
-          </Badge>
+          <Badge className="bg-red-100 text-red-800 flex items-center gap-2 w-fit">🔴 Alert</Badge>
         )
       default:
-        return null
+        return <Badge className="bg-gray-100 text-gray-800">{status}</Badge>
+    }
+  }
+
+  const calculateAge = (dateOfBirth?: string) => {
+    if (!dateOfBirth) return "-"
+    try {
+      const dob = new Date(dateOfBirth)
+      const today = new Date()
+      let age = today.getFullYear() - dob.getFullYear()
+      const m = today.getMonth() - dob.getMonth()
+      if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) age--
+      return age
+    } catch {
+      return "-"
     }
   }
 
@@ -74,6 +104,8 @@ export default function PatientsPage() {
               className="py-2 px-3 text-base mb-6"
             />
 
+            {error && <div className="text-red-600 mb-4">{error}</div>}
+
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
@@ -87,29 +119,37 @@ export default function PatientsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.map((patient) => (
-                    <tr key={patient.id} className="border-b border-border hover:bg-secondary/30 transition-colors">
-                      <td className="py-4 px-4 text-foreground font-medium">{patient.name}</td>
-                      <td className="py-4 px-4 text-foreground">{patient.age}</td>
-                      <td className="py-4 px-4 text-muted-foreground">{patient.condition}</td>
-                      <td className="py-4 px-4">
-                        <div className="flex items-center gap-2">{getStatusBadge(patient.status)}</div>
-                      </td>
-                      <td className="py-4 px-4 text-sm text-muted-foreground">{patient.lastUpdate}</td>
-                      <td className="py-4 px-4 flex gap-2">
-                        <Link href={`/dashboard/hospital/patients/${patient.id}/health-tracker`}>
-                          <Button variant="outline" size="sm" className="text-xs bg-transparent">
-                            View Record
-                          </Button>
-                        </Link>
-                        <Link href={`/dashboard/hospital/patients/${patient.id}/edit`}>
-                          <Button variant="outline" size="sm" className="text-xs bg-transparent">
-                            Edit
-                          </Button>
-                        </Link>
+                  {loading ? (
+                    <tr>
+                      <td colSpan={6} className="text-center py-8">
+                        Loading patients...
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    filtered.map((patient) => (
+                      <tr key={patient.id} className="border-b border-border hover:bg-secondary/30 transition-colors">
+                        <td className="py-4 px-4 text-foreground font-medium">{patient.user?.name ?? patient.name}</td>
+                        <td className="py-4 px-4 text-foreground">{calculateAge(patient.dateOfBirth)}</td>
+                        <td className="py-4 px-4 text-muted-foreground">{patient.medicalConditions || "N/A"}</td>
+                        <td className="py-4 px-4">
+                          <div className="flex items-center gap-2">{getStatusBadge(undefined)}</div>
+                        </td>
+                        <td className="py-4 px-4 text-sm text-muted-foreground">{patient.updatedAt ? new Date(patient.updatedAt).toLocaleString() : "-"}</td>
+                        <td className="py-4 px-4 flex gap-2">
+                          <Link href={`/dashboard/hospital/patients/${patient.id}/health-tracker`}>
+                            <Button variant="outline" size="sm" className="text-xs bg-transparent">
+                              View Record
+                            </Button>
+                          </Link>
+                          <Link href={`/dashboard/hospital/patients/${patient.id}/edit`}>
+                            <Button variant="outline" size="sm" className="text-xs bg-transparent">
+                              Edit
+                            </Button>
+                          </Link>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>

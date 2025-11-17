@@ -19,9 +19,12 @@ export default function NewPatientPage() {
     phone: "",
     dateOfBirth: "",
     bloodType: "",
-    condition: "",
+    medicalConditions: "",
     allergies: "",
   })
+  const [loading, setLoading] = useState(false)
+  const [tempPassword, setTempPassword] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setFormData({
@@ -32,30 +35,40 @@ export default function NewPatientPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    
+    setLoading(true)
+    setError(null)
     try {
       const response = await fetch("/api/patients", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
+        credentials: "include", // Important: include httpOnly cookies
         body: JSON.stringify(formData),
       })
 
+      const data = await response.json()
+
       if (!response.ok) {
-        const errorData = await response.json()
-        console.error("Error creating patient:", errorData.error)
-        alert(`Error: ${errorData.error}`)
+        console.error("Error creating patient:", data.error)
+        setError(data.error || "Failed to create patient")
         return
       }
 
-      const newPatient = await response.json()
-      console.log("Patient created successfully:", newPatient)
-      alert("Patient created successfully!")
+      // If the server returns a temporary password, show it to the user
+      if (data?.tempPassword) {
+        setTempPassword(data.tempPassword)
+        return
+      }
+
+      // Fallback: navigate back to patients list
+      console.log("Patient created successfully:", data)
       router.push("/dashboard/hospital/patients")
-    } catch (error) {
-      console.error("Error submitting form:", error)
-      alert("Failed to create patient. Please try again.")
+    } catch (err) {
+      console.error("Error submitting form:", err)
+      setError("Failed to create patient. Please try again.")
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -163,13 +176,13 @@ export default function NewPatientPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="condition" className="text-sm sm:text-base font-medium">
+                  <Label htmlFor="medicalConditions" className="text-sm sm:text-base font-medium">
                     Primary Condition / Diagnosis
                   </Label>
                   <select
-                    id="condition"
-                    name="condition"
-                    value={formData.condition}
+                    id="medicalConditions"
+                    name="medicalConditions"
+                    value={formData.medicalConditions}
                     onChange={handleChange}
                     className="w-full px-3 py-2 border border-input rounded-md text-base"
                     required
@@ -201,8 +214,8 @@ export default function NewPatientPage() {
               </div>
 
               <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 pt-4 border-t border-border">
-                <Button type="submit" size="lg" className="text-sm sm:text-base w-full sm:w-auto">
-                  Create Patient Account
+                <Button type="submit" size="lg" className="text-sm sm:text-base w-full sm:w-auto" disabled={loading}>
+                  {loading ? "Creating…" : "Create Patient Account"}
                 </Button>
                 <Link href="/dashboard/hospital/patients" className="w-full sm:w-auto">
                   <Button variant="outline" size="lg" className="text-sm sm:text-base bg-transparent w-full">
@@ -212,6 +225,36 @@ export default function NewPatientPage() {
               </div>
             </form>
           </Card>
+          {/* Temp password modal */}
+          {tempPassword && (
+            <div className="fixed inset-0 flex items-center justify-center bg-black/40">
+              <div className="bg-white dark:bg-slate-900 p-6 rounded shadow-md max-w-md w-full">
+                <h2 className="text-lg font-semibold mb-2">Patient account created</h2>
+                <p className="text-sm text-muted-foreground mb-4">Copy the temporary password below and share it with the patient (or send an email invite).</p>
+                <div className="rounded-md border p-3 mb-4 bg-muted text-foreground">
+                  <code className="break-all">{tempPassword}</code>
+                </div>
+                <div className="flex gap-2 justify-end">
+                  <Button
+                    onClick={() => {
+                      navigator.clipboard?.writeText(tempPassword)
+                    }}
+                  >
+                    Copy
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setTempPassword(null)
+                      router.push("/dashboard/hospital/patients")
+                    }}
+                  >
+                    Done
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </main>
     </div>

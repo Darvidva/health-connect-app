@@ -3,12 +3,12 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mongodb"
   url      = env("DATABASE_URL")
 }
 
 model User {
-  id            String    @id @default(cuid())
+  id            String    @id @default(auto()) @map("_id") @db.ObjectId
   email         String    @unique
   name          String?
   password      String    // hashed
@@ -25,7 +25,6 @@ model User {
   familyAccess  FamilyAccess[] @relation("familyMember")
   notifications Notification[]
 
-  @@index([email])
 }
 
 enum Role {
@@ -35,8 +34,8 @@ enum Role {
 }
 
 model Patient {
-  id                String    @id @default(cuid())
-  userId            String    @unique
+  id                String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId            String    @unique @db.ObjectId
   user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   
   // Medical Info
@@ -62,12 +61,11 @@ model Patient {
   medicationLogs    MedicationLog[]
   healthRecords     HealthRecord[]
 
-  @@index([userId])
 }
 
 model Hospital {
-  id                String    @id @default(cuid())
-  userId            String    @unique
+  id                String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId            String    @unique @db.ObjectId
   user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   
   hospitalName      String
@@ -84,15 +82,14 @@ model Hospital {
   prescriptions     Prescription[]
   notifications     Notification[]
 
-  @@index([userId])
 }
 
 model Appointment {
-  id                String    @id @default(cuid())
-  patientId         String
+  id                String    @id @default(auto()) @map("_id") @db.ObjectId
+  patientId         String    @db.ObjectId
   patient           Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
   
-  hospitalId        String
+  hospitalId        String    @db.ObjectId
   hospital          Hospital  @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
   
   appointmentDate   DateTime
@@ -116,11 +113,11 @@ enum AppointmentStatus {
 }
 
 model Prescription {
-  id                String    @id @default(cuid())
-  patientId         String
+  id                String    @id @default(auto()) @map("_id") @db.ObjectId
+  patientId         String    @db.ObjectId
   patient           Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
   
-  hospitalId        String
+  hospitalId        String    @db.ObjectId
   hospital          Hospital  @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
   
   medicationName    String
@@ -141,11 +138,11 @@ model Prescription {
 }
 
 model MedicationLog {
-  id                String    @id @default(cuid())
-  patientId         String
+  id                String    @id @default(auto()) @map("_id") @db.ObjectId
+  patientId         String    @db.ObjectId
   patient           Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
   
-  prescriptionId    String
+  prescriptionId    String    @db.ObjectId
   prescription      Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
   
   takenAt           DateTime
@@ -158,8 +155,8 @@ model MedicationLog {
 }
 
 model MedicalRecord {
-  id                String    @id @default(cuid())
-  patientId         String
+  id                String    @id @default(auto()) @map("_id") @db.ObjectId
+  patientId         String    @db.ObjectId
   patient           Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
   
   recordType        String    // diagnosis, lab_result, treatment, etc.
@@ -175,8 +172,8 @@ model MedicalRecord {
 }
 
 model HealthRecord {
-  id                String    @id @default(cuid())
-  patientId         String
+  id                String    @id @default(auto()) @map("_id") @db.ObjectId
+  patientId         String    @db.ObjectId
   patient           Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
   
   date              DateTime  @default(now())
@@ -194,11 +191,11 @@ model HealthRecord {
 }
 
 model Chat {
-  id                String    @id @default(cuid())
-  doctorId          String
+  id                String    @id @default(auto()) @map("_id") @db.ObjectId
+  doctorId          String    @db.ObjectId
   doctor            User      @relation("doctor", fields: [doctorId], references: [id], onDelete: Cascade)
   
-  patientId         String
+  patientId         String    @db.ObjectId
   patient           User      @relation("patient", fields: [patientId], references: [id], onDelete: Cascade)
   
   message           String
@@ -218,11 +215,11 @@ enum MessageType {
 }
 
 model EmergencyContact {
-  id                String    @id @default(cuid())
-  patientId         String
+  id                String    @id @default(auto()) @map("_id") @db.ObjectId
+  patientId         String    @db.ObjectId
   patient           Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
   
-  ownerId           String
+  ownerId           String    @db.ObjectId
   owner             User      @relation("owner", fields: [ownerId], references: [id], onDelete: Cascade)
   
   name              String
@@ -237,11 +234,11 @@ model EmergencyContact {
 }
 
 model FamilyAccess {
-  id                String    @id @default(cuid())
-  familyMemberId    String
-  familyMember      User      @relation(fields: [familyMemberId], references: [id], onDelete: Cascade)
+  id                String    @id @default(auto()) @map("_id") @db.ObjectId
+  familyMemberId    String    @db.ObjectId
+  familyMember      User      @relation("familyMember", fields: [familyMemberId], references: [id], onDelete: Cascade)
   
-  patientId         String
+  patientId         String    @db.ObjectId
   patient           Patient   @relation("patient", fields: [patientId], references: [id], onDelete: Cascade)
   
   accessLevel       AccessLevel @default(READONLY)
@@ -259,11 +256,11 @@ enum AccessLevel {
 }
 
 model Notification {
-  id                String    @id @default(cuid())
-  userId            String
+  id                String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId            String    @db.ObjectId
   user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   
-  hospitalId        String?
+  hospitalId        String?   @db.ObjectId
   hospital          Hospital? @relation(fields: [hospitalId], references: [id], onDelete: SetNull)
   
   type              NotificationType

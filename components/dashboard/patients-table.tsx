@@ -4,50 +4,68 @@ import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import Link from "next/link"
+import { useEffect, useState } from "react"
+
+interface Patient {
+  id: string
+  user: { name: string; email: string }
+  phone?: string
+  dateOfBirth?: string
+  bloodType?: string
+  medicalConditions?: string
+  createdAt: Date
+}
 
 export function PatientsTable() {
-  const patients = [
-    {
-      id: "1",
-      name: "Sarah Johnson",
-      age: 72,
-      phone: "(555) 123-4567",
-      lastVisit: "2 days ago",
-      status: "active",
-    },
-    {
-      id: "2",
-      name: "Michael Chen",
-      age: 68,
-      phone: "(555) 234-5678",
-      lastVisit: "5 days ago",
-      status: "active",
-    },
-    {
-      id: "3",
-      name: "Eleanor Davis",
-      age: 75,
-      phone: "(555) 345-6789",
-      lastVisit: "1 week ago",
-      status: "active",
-    },
-    {
-      id: "4",
-      name: "Robert Martinez",
-      age: 70,
-      phone: "(555) 456-7890",
-      lastVisit: "3 weeks ago",
-      status: "follow-up",
-    },
-    {
-      id: "5",
-      name: "Patricia Williams",
-      age: 73,
-      phone: "(555) 567-8901",
-      lastVisit: "2 months ago",
-      status: "follow-up",
-    },
-  ]
+  const [patients, setPatients] = useState<Patient[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    fetchPatients()
+  }, [])
+
+  const fetchPatients = async () => {
+    try {
+      setLoading(true)
+      const response = await fetch("/api/patients", { credentials: "include" })
+      if (!response.ok) throw new Error("Failed to fetch patients")
+      const data = await response.json()
+      setPatients(data.patients || [])
+    } catch (error) {
+      console.error("[v0] Failed to fetch patients:", error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const calculateAge = (dateOfBirth?: string) => {
+    if (!dateOfBirth) return "N/A"
+    const birthDate = new Date(dateOfBirth)
+    const today = new Date()
+    let age = today.getFullYear() - birthDate.getFullYear()
+    const monthDiff = today.getMonth() - birthDate.getMonth()
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+      age--
+    }
+    return age
+  }
+
+  const getLastVisit = (createdAt: Date) => {
+    const date = new Date(createdAt)
+    const today = new Date()
+    const diffMs = today.getTime() - date.getTime()
+    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
+
+    if (diffDays === 0) return "Today"
+    if (diffDays === 1) return "Yesterday"
+    if (diffDays < 7) return `${diffDays} days ago`
+    if (diffDays < 30) return `${Math.floor(diffDays / 7)} weeks ago`
+    return `${Math.floor(diffDays / 30)} months ago`
+  }
+
+  if (loading) {
+    return <Card className="p-6"><div className="text-center py-4">Loading patients...</div></Card>
+  }
 
   return (
     <Card className="p-6">
@@ -67,27 +85,17 @@ export function PatientsTable() {
               <th className="text-left py-3 px-4 font-semibold text-foreground">Name</th>
               <th className="text-left py-3 px-4 font-semibold text-foreground">Age</th>
               <th className="text-left py-3 px-4 font-semibold text-foreground">Phone</th>
-              <th className="text-left py-3 px-4 font-semibold text-foreground">Last Visit</th>
-              <th className="text-left py-3 px-4 font-semibold text-foreground">Status</th>
+              <th className="text-left py-3 px-4 font-semibold text-foreground">Condition</th>
               <th className="text-left py-3 px-4 font-semibold text-foreground">Action</th>
             </tr>
           </thead>
           <tbody>
-            {patients.map((patient) => (
+            {patients.slice(0, 5).map((patient) => (
               <tr key={patient.id} className="border-b border-border hover:bg-secondary/30 transition-colors">
-                <td className="py-3 px-4 text-foreground">{patient.name}</td>
-                <td className="py-3 px-4 text-foreground">{patient.age}</td>
-                <td className="py-3 px-4 text-muted-foreground">{patient.phone}</td>
-                <td className="py-3 px-4 text-muted-foreground text-sm">{patient.lastVisit}</td>
-                <td className="py-3 px-4">
-                  <Badge
-                    className={
-                      patient.status === "active" ? "bg-green-100 text-green-800" : "bg-orange-100 text-orange-800"
-                    }
-                  >
-                    {patient.status === "active" ? "Active" : "Follow-up"}
-                  </Badge>
-                </td>
+                <td className="py-3 px-4 text-foreground">{patient.user.name}</td>
+                <td className="py-3 px-4 text-foreground">{calculateAge(patient.dateOfBirth)}</td>
+                <td className="py-3 px-4 text-muted-foreground">{patient.phone || "N/A"}</td>
+                <td className="py-3 px-4 text-muted-foreground text-sm">{patient.medicalConditions || "N/A"}</td>
                 <td className="py-3 px-4">
                   <Link href={`/dashboard/hospital/patients/${patient.id}`}>
                     <Button variant="outline" size="sm" className="text-xs bg-transparent">
