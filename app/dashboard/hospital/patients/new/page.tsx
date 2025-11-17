@@ -55,13 +55,8 @@ export default function NewPatientPage() {
         return
       }
 
-      // If the server returns a temporary password, show it to the user
-      if (data?.tempPassword) {
-        setTempPassword(data.tempPassword)
-        return
-      }
-
-      // Fallback: navigate back to patients list
+      // Server will not return plain/text passwords. Navigate back to patients list
+      // and rely on an invite/email flow to deliver credentials to the patient.
       console.log("Patient created successfully:", data)
       router.push("/dashboard/hospital/patients")
     } catch (err) {
@@ -225,36 +220,7 @@ export default function NewPatientPage() {
               </div>
             </form>
           </Card>
-          {/* Temp password modal */}
-          {tempPassword && (
-            <div className="fixed inset-0 flex items-center justify-center bg-black/40">
-              <div className="bg-white dark:bg-slate-900 p-6 rounded shadow-md max-w-md w-full">
-                <h2 className="text-lg font-semibold mb-2">Patient account created</h2>
-                <p className="text-sm text-muted-foreground mb-4">Copy the temporary password below and share it with the patient (or send an email invite).</p>
-                <div className="rounded-md border p-3 mb-4 bg-muted text-foreground">
-                  <code className="break-all">{tempPassword}</code>
-                </div>
-                <div className="flex gap-2 justify-end">
-                  <Button
-                    onClick={() => {
-                      navigator.clipboard?.writeText(tempPassword)
-                    }}
-                  >
-                    Copy
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      setTempPassword(null)
-                      router.push("/dashboard/hospital/patients")
-                    }}
-                  >
-                    Done
-                  </Button>
-                </div>
-              </div>
-            </div>
-          )}
+          {/* The server no longer returns plain temporary passwords. */}
         </div>
       </main>
     </div>

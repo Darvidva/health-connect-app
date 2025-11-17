@@ -36,9 +36,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Email already in use" }, { status: 409 })
     }
 
-    // Generate temporary password
-    const tempPassword = randomBytes(9).toString("base64url")
-    const hashedPassword = await hashPassword(tempPassword)
+  // Generate a temporary password for the patient account and hash it.
+  // NOTE: For security we do NOT return this password in the API response.
+  // In production you should send a password reset / invite email instead.
+  const tempPassword = randomBytes(9).toString("base64url")
+  const hashedPassword = await hashPassword(tempPassword)
 
     // Create user first
     const user = await prisma.user.create({
@@ -64,7 +66,9 @@ export async function POST(request: NextRequest) {
 
     console.log("[v0] Patient created successfully:", { user, patient })
 
-    // For demo: return temp password (in production, send via email instead)
+    // Do NOT include plain passwords in responses. Return the created user/patient
+    // metadata only. The caller (UI) should trigger an invite/email flow to deliver
+    // credentials to the patient, or direct the patient to a password-reset flow.
     return NextResponse.json(
       {
         user: {
@@ -80,8 +84,7 @@ export async function POST(request: NextRequest) {
           medicalConditions: patient.medicalConditions,
           allergies: patient.allergies,
         },
-        tempPassword,
-        message: "Patient account created. Share this temporary password with the patient.",
+        message: "Patient account created.",
       },
       { status: 201 }
     )
