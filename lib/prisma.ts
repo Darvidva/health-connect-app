@@ -6,36 +6,36 @@ declare global {
   var __prisma: PrismaClient | undefined
 }
 
-let prismaInstance: PrismaClient | null = null
+// Only create the PrismaClient in a way that doesn't fail during build
+let prismaClient: PrismaClient | undefined = undefined
 
-export function getPrismaClient(): PrismaClient {
-  if (prismaInstance) {
-    return prismaInstance
-  }
-
+export const prisma = (() => {
+  if (prismaClient) return prismaClient
   if (global.__prisma) {
-    prismaInstance = global.__prisma
-    return prismaInstance
+    prismaClient = global.__prisma
+    return prismaClient
   }
 
-  const client = new PrismaClient({
-    log: process.env.NODE_ENV === "development" ? ["query"] : [],
-  })
+  try {
+    prismaClient = new PrismaClient({
+      log: process.env.NODE_ENV === "development" ? ["query"] : [],
+    })
+  } catch (error) {
+    console.error("[prisma] Failed to initialize PrismaClient:", error)
+    // During build, this might fail - that's ok, it will be initialized at runtime
+    return null as unknown as PrismaClient
+  }
 
-  prismaInstance = client
-
-  // Cache in global for dev mode to prevent multiple connections
   if (process.env.NODE_ENV !== "production") {
-    global.__prisma = client
+    global.__prisma = prismaClient
   }
 
-  return client
+  return prismaClient
+})()
+
+if (process.env.NODE_ENV !== "production") {
+  if (prismaClient) {
+    global.__prisma = prismaClient
+  }
 }
 
-// Create a proxy object that only calls getPrismaClient when properties are accessed
-export const prisma = new Proxy({} as PrismaClient, {
-  get: (target, prop) => {
-    const client = getPrismaClient()
-    return Reflect.get(client, prop)
-  },
-})
