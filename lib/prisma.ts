@@ -1,41 +1,17 @@
 import { PrismaClient } from "@prisma/client"
 
-declare global {
-  // allow global caching in dev to avoid multiple clients
-  // eslint-disable-next-line no-var
-  var __prisma: PrismaClient | undefined
+// Follow Prisma recommended pattern for importing the client and caching
+// across hot-reloads in development: https://pris.ly/d/importing-client
+
+type GlobalPrisma = typeof globalThis & {
+  prisma?: PrismaClient
 }
 
-// Only create the PrismaClient in a way that doesn't fail during build
-let prismaClient: PrismaClient | undefined = undefined
+const globalForPrisma = globalThis as GlobalPrisma
 
-export const prisma = (() => {
-  if (prismaClient) return prismaClient
-  if (global.__prisma) {
-    prismaClient = global.__prisma
-    return prismaClient
-  }
+export const prisma: PrismaClient = globalForPrisma.prisma ?? new PrismaClient({
+  log: process.env.NODE_ENV === "development" ? ["query"] : [],
+})
 
-  try {
-    prismaClient = new PrismaClient({
-      log: process.env.NODE_ENV === "development" ? ["query"] : [],
-    })
-  } catch (error) {
-    console.error("[prisma] Failed to initialize PrismaClient:", error)
-    // During build, this might fail - that's ok, it will be initialized at runtime
-    return null as unknown as PrismaClient
-  }
-
-  if (process.env.NODE_ENV !== "production") {
-    global.__prisma = prismaClient
-  }
-
-  return prismaClient
-})()
-
-if (process.env.NODE_ENV !== "production") {
-  if (prismaClient) {
-    global.__prisma = prismaClient
-  }
-}
+if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma
 
