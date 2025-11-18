@@ -9,16 +9,51 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const appointments = await prisma.appointment.findMany({
-      where: {
-        patientId: user.id,
-      },
-      include: {
-        patient: true,
-        hospital: true,
-      },
-      orderBy: { appointmentDate: "desc" },
-    })
+    let appointments
+    
+    // If user is a patient, fetch their appointments
+    if (user.role === "PATIENT") {
+      const patient = await prisma.patient.findUnique({
+        where: { userId: user.id },
+      })
+      
+      if (!patient) {
+        return NextResponse.json({ appointments: [] })
+      }
+      
+      appointments = await prisma.appointment.findMany({
+        where: {
+          patientId: patient.id,
+        },
+        include: {
+          patient: true,
+          hospital: true,
+        },
+        orderBy: { appointmentDate: "desc" },
+      })
+    } else if (user.role === "DOCTOR" || user.role === "ADMIN") {
+      // If user is a doctor/hospital, fetch all appointments for their hospital
+      const hospital = await prisma.hospital.findUnique({
+        where: { userId: user.id },
+      })
+      
+      if (!hospital) {
+        return NextResponse.json({ appointments: [] })
+      }
+      
+      appointments = await prisma.appointment.findMany({
+        where: {
+          hospitalId: hospital.id,
+        },
+        include: {
+          patient: true,
+          hospital: true,
+        },
+        orderBy: { appointmentDate: "desc" },
+      })
+    } else {
+      return NextResponse.json({ appointments: [] })
+    }
 
     return NextResponse.json({ appointments })
   } catch (error) {
