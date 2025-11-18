@@ -1,7 +1,15 @@
 import bcrypt from "bcryptjs"
 import { sign, verify, type Secret, type SignOptions } from "jsonwebtoken"
 
-const JWT_SECRET: Secret = process.env.JWT_SECRET || ""
+// Get JWT_SECRET at runtime, not at module import time
+const getJwtSecret = (): Secret => {
+  const secret = process.env.JWT_SECRET || ""
+  if (!secret && process.env.NODE_ENV === "production") {
+    console.warn("Warning: JWT_SECRET is not set in production")
+  }
+  return secret
+}
+
 const JWT_EXP = process.env.JWT_EXP || "4h"
 
 export interface TokenPayload {
@@ -11,6 +19,7 @@ export interface TokenPayload {
 }
 
 export function signToken(payload: TokenPayload): string {
+  const JWT_SECRET = getJwtSecret()
   // jsonwebtoken types can be strict about the exact type of `expiresIn`.
   // Cast the options to SignOptions to satisfy TypeScript while keeping
   // the runtime value (e.g. "4h").
@@ -21,6 +30,7 @@ export function signToken(payload: TokenPayload): string {
 
 export function verifyToken(token: string): TokenPayload | null {
   try {
+    const JWT_SECRET = getJwtSecret()
     return verify(token, JWT_SECRET) as TokenPayload
   } catch (error) {
     return null

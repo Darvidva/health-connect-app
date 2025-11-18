@@ -6,7 +6,22 @@ declare global {
   var __prisma: PrismaClient | undefined
 }
 
-export const prisma: PrismaClient =
-  global.__prisma || new PrismaClient({ log: process.env.NODE_ENV === "development" ? ["query"] : [] })
+function getPrismaClient(): PrismaClient {
+  if (global.__prisma) {
+    return global.__prisma
+  }
 
-if (process.env.NODE_ENV !== "production") global.__prisma = prisma
+  const client = new PrismaClient({
+    log: process.env.NODE_ENV === "development" ? ["query"] : [],
+  })
+
+  // Cache in global for dev mode to prevent multiple connections
+  if (process.env.NODE_ENV !== "production") {
+    global.__prisma = client
+  }
+
+  return client
+}
+
+// Use a getter function to defer client creation
+export const prisma = getPrismaClient()
