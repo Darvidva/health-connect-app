@@ -18,7 +18,20 @@ export async function POST(request: NextRequest) {
     const token = signToken({ sub: user.id, email: user.email, role: user.role })
 
     const res = NextResponse.json({ user: { id: user.id, name: user.name, email: user.email, role: user.role } })
-    res.cookies.set({ name: "hc_token", value: token, httpOnly: true, sameSite: "lax", path: "/" })
+    
+    // Determine if running on production (Vercel uses HTTPS)
+    const isProduction = process.env.NODE_ENV === "production"
+    const isSecure = isProduction || process.env.NEXT_PUBLIC_API_URL?.startsWith("https")
+
+    res.cookies.set({
+      name: "hc_token",
+      value: token,
+      httpOnly: true,
+      secure: isSecure, // true on Vercel (HTTPS), false on localhost (HTTP)
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60 * 60 * 4, // 4 hours
+    })
     return res
   } catch (error) {
     console.error("Login error:", error)
