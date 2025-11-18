@@ -29,7 +29,13 @@ export async function GET(request: NextRequest) {
           patientId: patient.id,
         },
         include: {
-          patient: true,
+          patient: {
+            include: {
+              user: {
+                select: { id: true, name: true, email: true },
+              },
+            },
+          },
           hospital: true,
         },
         orderBy: { appointmentDate: "desc" },
@@ -49,7 +55,13 @@ export async function GET(request: NextRequest) {
           hospitalId: hospital.id,
         },
         include: {
-          patient: true,
+          patient: {
+            include: {
+              user: {
+                select: { id: true, name: true, email: true },
+              },
+            },
+          },
           hospital: true,
         },
         orderBy: { appointmentDate: "desc" },

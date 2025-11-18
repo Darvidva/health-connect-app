@@ -16,7 +16,10 @@ interface Prescription {
   issueDate: string
   expiryDate?: string
   instructions?: string
-  hospital: { hospitalName: string }
+  hospital: {
+    hospitalName: string
+    user?: { name?: string }
+  }
 }
 
 export default function PrescriptionsPage() {
@@ -80,7 +83,10 @@ export default function PrescriptionsPage() {
                   <div className="flex justify-between items-start">
                     <div className="flex-1">
                       <h3 className="text-xl font-semibold text-foreground">{p.medicationName}</h3>
-                      <p className="text-sm text-muted-foreground">{p.hospital?.hospitalName}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {p.hospital?.hospitalName}
+                        {p.hospital?.user?.name && ` • Prescribed by ${p.hospital.user.name}`}
+                      </p>
                     </div>
                     <Badge className={isExpired(p.expiryDate) ? "bg-red-100 text-red-800" : "bg-green-100 text-green-800"}>
                       {isExpired(p.expiryDate) ? "Expired" : "Active"}

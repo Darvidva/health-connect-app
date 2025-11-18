@@ -21,16 +21,54 @@ export async function GET(request: NextRequest) {
       // Hospital user - fetch all prescriptions for their hospital
       const prescriptions = await prisma.prescription.findMany({
         where: { hospitalId: hospital.id },
-        include: { patient: true, hospital: true },
+        include: {
+          patient: {
+            include: {
+              user: {
+                select: { id: true, name: true, email: true },
+              },
+            },
+          },
+          hospital: {
+            include: {
+              user: {
+                select: { id: true, name: true, email: true },
+              },
+            },
+          },
+        },
         orderBy: { createdAt: "desc" },
       })
       return NextResponse.json({ prescriptions })
     }
 
-    // Patient user - fetch only their own prescriptions
+    // Patient user - resolve patient profile and fetch prescriptions
+    const patient = await prisma.patient.findUnique({
+      where: { userId: user.id },
+    })
+
+    if (!patient) {
+      return NextResponse.json({ prescriptions: [] })
+    }
+
     const prescriptions = await prisma.prescription.findMany({
-      where: { patientId: user.id },
-      include: { patient: true, hospital: true },
+      where: { patientId: patient.id },
+      include: {
+        patient: {
+          include: {
+            user: {
+              select: { id: true, name: true, email: true },
+            },
+          },
+        },
+        hospital: {
+          include: {
+            user: {
+              select: { id: true, name: true, email: true },
+            },
+          },
+        },
+      },
       orderBy: { createdAt: "desc" },
     })
 

@@ -2,16 +2,73 @@
 
 import { Card } from "@/components/ui/card"
 import { PieChart, Pie, Cell, Legend, Tooltip, ResponsiveContainer } from "recharts"
+import { useEffect, useState } from "react"
+
+const CONDITION_COLORS: Record<string, string> = {
+  "Diabetes": "#ef4444",
+  "Hypertension": "#f97316",
+  "Asthma": "#eab308",
+  "Arthritis": "#06b6d4",
+  "COPD": "#8b5cf6",
+  "Heart Disease": "#ec4899",
+  "Other": "#6b7280",
+}
 
 export function PatientConditionChart() {
-  const data = [
-    { name: "Diabetes", value: 10, fill: "#ef4444" },
-    { name: "Hypertension", value: 6, fill: "#f97316" },
-    { name: "Asthma", value: 4, fill: "#eab308" },
-    { name: "Arthritis", value: 5, fill: "#06b6d4" },
-    { name: "COPD", value: 3, fill: "#8b5cf6" },
-    { name: "Other", value: 4, fill: "#6b7280" },
-  ]
+  const [data, setData] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const fetchConditions = async () => {
+      try {
+        const res = await fetch("/api/patients", { credentials: "include" })
+        if (!res.ok) throw new Error("Failed to fetch patients")
+        const result = await res.json()
+        const patients = result.patients || []
+
+        // Aggregate conditions
+        const conditionMap: Record<string, number> = {}
+        patients.forEach((p: any) => {
+          const condition = p.medicalConditions || "Other"
+          conditionMap[condition] = (conditionMap[condition] || 0) + 1
+        })
+
+        // Convert to chart data format
+        const chartData = Object.entries(conditionMap).map(([name, value]) => ({
+          name,
+          value,
+          fill: CONDITION_COLORS[name] || "#6b7280",
+        }))
+
+        setData(chartData)
+      } catch (err) {
+        console.error("Failed to fetch conditions:", err)
+        setData([])
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchConditions()
+  }, [])
+
+  if (loading) {
+    return (
+      <Card className="p-6">
+        <h3 className="text-lg font-semibold text-foreground mb-4">Patient Condition Distribution</h3>
+        <div className="h-80 flex items-center justify-center text-muted-foreground">Loading...</div>
+      </Card>
+    )
+  }
+
+  if (data.length === 0) {
+    return (
+      <Card className="p-6">
+        <h3 className="text-lg font-semibold text-foreground mb-4">Patient Condition Distribution</h3>
+        <div className="h-80 flex items-center justify-center text-muted-foreground">No patient data available</div>
+      </Card>
+    )
+  }
 
   return (
     <Card className="p-6">

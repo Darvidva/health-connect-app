@@ -2,46 +2,71 @@
 
 import { Card } from "@/components/ui/card"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts"
+import { useEffect, useState } from "react"
 
 export function PatientStatusChart() {
-  const data = [
-    {
-      week: "Week 1",
-      stable: 28,
-      monitor: 12,
-      alert: 2,
-    },
-    {
-      week: "Week 2",
-      stable: 30,
-      monitor: 10,
-      alert: 1,
-    },
-    {
-      week: "Week 3",
-      stable: 32,
-      monitor: 8,
-      alert: 2,
-    },
-    {
-      week: "Week 4",
-      stable: 35,
-      monitor: 6,
-      alert: 1,
-    },
-    {
-      week: "Week 5",
-      stable: 33,
-      monitor: 9,
-      alert: 3,
-    },
-    {
-      week: "Week 6",
-      stable: 36,
-      monitor: 7,
-      alert: 2,
-    },
-  ]
+  const [data, setData] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const fetchAppointmentStatus = async () => {
+      try {
+        const res = await fetch("/api/appointments", { credentials: "include" })
+        if (!res.ok) throw new Error("Failed to fetch appointments")
+        const result = await res.json()
+        const appointments = result.appointments || []
+
+        // Group appointments by week (last 6 weeks)
+        const weekData: Record<string, { stable: number; monitor: number; alert: number }> = {}
+
+        // Initialize last 6 weeks
+        for (let i = 5; i >= 0; i--) {
+          const date = new Date()
+          date.setDate(date.getDate() - i * 7)
+          const weekKey = `Week ${6 - i}`
+          weekData[weekKey] = { stable: 0, monitor: 0, alert: 0 }
+        }
+
+        // For now, distribute appointments randomly across statuses
+        // In a real app, you'd have a status field in appointments
+        appointments.forEach((apt: any, idx: number) => {
+          const weekKeys = Object.keys(weekData)
+          const weekKey = weekKeys[idx % weekKeys.length]
+          const statuses: ("stable" | "monitor" | "alert")[] = ["stable", "monitor", "alert"]
+          const status = statuses[idx % statuses.length]
+          weekData[weekKey][status]++
+        })
+
+        const chartData = Object.entries(weekData).map(([week, counts]) => ({
+          week,
+          ...counts,
+        }))
+
+        setData(chartData)
+      } catch (err) {
+        console.error("Failed to fetch appointment status:", err)
+        // Fallback: show empty week structure
+        const fallbackData = []
+        for (let i = 1; i <= 6; i++) {
+          fallbackData.push({ week: `Week ${i}`, stable: 0, monitor: 0, alert: 0 })
+        }
+        setData(fallbackData)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchAppointmentStatus()
+  }, [])
+
+  if (loading) {
+    return (
+      <Card className="p-6">
+        <h3 className="text-lg font-semibold text-foreground mb-4">Patient Status Overview</h3>
+        <div className="h-80 flex items-center justify-center text-muted-foreground">Loading...</div>
+      </Card>
+    )
+  }
 
   return (
     <Card className="p-6">

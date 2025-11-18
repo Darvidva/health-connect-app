@@ -5,7 +5,7 @@ import { useRouter, usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { MobileMenuButton } from "@/components/ui/mobile-menu-button"
 import { useState, useEffect } from "react"
-import { LayoutDashboard, FileText, Pill, Calendar, Clock, MessageCircle, Settings, LogOut } from "lucide-react"
+import { LayoutDashboard, Pill, Calendar, Clock, MessageCircle, Settings, LogOut } from "lucide-react"
 
 export function PatientSidebar() {
   const router = useRouter()
@@ -25,7 +25,6 @@ export function PatientSidebar() {
 
   const navItems = [
     { href: "/dashboard/patient", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/dashboard/patient/medical-history", label: "Medical History", icon: FileText },
     { href: "/dashboard/patient/prescriptions", label: "Prescriptions", icon: Pill },
     { href: "/dashboard/patient/appointments", label: "Appointments", icon: Calendar },
     { href: "/dashboard/patient/health-tracker", label: "Health Tracker", icon: Clock },

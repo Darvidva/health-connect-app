@@ -10,6 +10,74 @@ import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { HospitalSidebar } from "@/components/dashboard/hospital-sidebar"
+import { Copy, Check } from "lucide-react"
+
+interface PasswordModalProps {
+  isOpen: boolean
+  patientName: string
+  patientEmail: string
+  tempPassword: string
+  onClose: () => void
+}
+
+function PasswordModal({ isOpen, patientName, patientEmail, tempPassword, onClose }: PasswordModalProps) {
+  const [copied, setCopied] = useState(false)
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(tempPassword)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
+  if (!isOpen) return null
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <Card className="w-full max-w-md p-6 space-y-4">
+        <h2 className="text-xl font-bold text-foreground">Patient Account Created ✓</h2>
+        
+        <div className="space-y-3 p-4 bg-secondary rounded-lg">
+          <div>
+            <p className="text-xs font-semibold text-muted-foreground">PATIENT NAME</p>
+            <p className="text-base font-medium text-foreground">{patientName}</p>
+          </div>
+          <div>
+            <p className="text-xs font-semibold text-muted-foreground">EMAIL</p>
+            <p className="text-base font-medium text-foreground">{patientEmail}</p>
+          </div>
+          <div>
+            <p className="text-xs font-semibold text-muted-foreground">TEMPORARY PASSWORD</p>
+            <div className="flex items-center gap-2 mt-1">
+              <code className="flex-1 bg-background text-foreground p-2 rounded font-mono text-sm break-all">
+                {tempPassword}
+              </code>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleCopy}
+                className="flex-shrink-0"
+              >
+                {copied ? (
+                  <Check className="w-4 h-4 text-green-600" />
+                ) : (
+                  <Copy className="w-4 h-4" />
+                )}
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        <p className="text-xs text-muted-foreground">
+          Share this password securely with the patient. They can change it after their first login.
+        </p>
+
+        <Button onClick={onClose} className="w-full">
+          Done
+        </Button>
+      </Card>
+    </div>
+  )
+}
 
 export default function NewPatientPage() {
   const router = useRouter()
@@ -24,6 +92,7 @@ export default function NewPatientPage() {
   })
   const [loading, setLoading] = useState(false)
   const [tempPassword, setTempPassword] = useState<string | null>(null)
+  const [createdPatient, setCreatedPatient] = useState<{ name: string; email: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -55,16 +124,25 @@ export default function NewPatientPage() {
         return
       }
 
-      // Server will not return plain/text passwords. Navigate back to patients list
-      // and rely on an invite/email flow to deliver credentials to the patient.
+      // Show password modal
+      setTempPassword(data.tempPassword)
+      setCreatedPatient({
+        name: data.user.name,
+        email: data.user.email,
+      })
       console.log("Patient created successfully:", data)
-      router.push("/dashboard/hospital/patients")
     } catch (err) {
       console.error("Error submitting form:", err)
       setError("Failed to create patient. Please try again.")
     } finally {
       setLoading(false)
     }
+  }
+
+  const handleModalClose = () => {
+    setTempPassword(null)
+    setCreatedPatient(null)
+    router.push("/dashboard/hospital/patients")
   }
 
   return (
@@ -208,6 +286,12 @@ export default function NewPatientPage() {
                 </div>
               </div>
 
+              {error && (
+                <div className="p-3 bg-destructive/10 border border-destructive/30 rounded-lg text-sm text-destructive">
+                  {error}
+                </div>
+              )}
+
               <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 pt-4 border-t border-border">
                 <Button type="submit" size="lg" className="text-sm sm:text-base w-full sm:w-auto" disabled={loading}>
                   {loading ? "Creating…" : "Create Patient Account"}
@@ -220,9 +304,18 @@ export default function NewPatientPage() {
               </div>
             </form>
           </Card>
-          {/* The server no longer returns plain temporary passwords. */}
         </div>
       </main>
+
+      {tempPassword && createdPatient && (
+        <PasswordModal
+          isOpen={!!tempPassword}
+          patientName={createdPatient.name}
+          patientEmail={createdPatient.email}
+          tempPassword={tempPassword}
+          onClose={handleModalClose}
+        />
+      )}
     </div>
   )
 }

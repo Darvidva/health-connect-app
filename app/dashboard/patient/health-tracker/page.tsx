@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { PatientSidebar } from "@/components/dashboard/patient-sidebar"
 import { HealthTrackerForm, type HealthData } from "@/components/dashboard/health-tracker-form"
@@ -20,35 +21,90 @@ interface HealthRecord {
 }
 
 export default function HealthTrackerPage() {
+  const router = useRouter()
+  const [user, setUser] = useState<any>(null)
+  const [patientId, setPatientId] = useState<string | null>(null)
   const [records, setRecords] = useState<HealthRecord[]>([])
-  const [loading, setLoading] = useState(true)
+  const [loadingUser, setLoadingUser] = useState(true)
+  const [loadingRecords, setLoadingRecords] = useState(true)
   const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    fetchHealthRecords()
-  }, [])
-
-  const fetchHealthRecords = async () => {
-    try {
-      setLoading(true)
-      const response = await fetch("/api/health-tracker?patientId=current")
-      const data = await response.json()
-      setRecords(data.records || [])
-    } catch (error) {
-      console.error("[v0] Failed to fetch health records:", error)
-    } finally {
-      setLoading(false)
+    const userData = localStorage.getItem("user")
+    if (!userData) {
+      router.push("/auth/login")
+      return
     }
-  }
+    const parsed = JSON.parse(userData)
+    if (parsed.role !== "PATIENT") {
+      router.push("/auth/login")
+      return
+    }
+    setUser(parsed)
+    setLoadingUser(false)
+  }, [router])
+
+  useEffect(() => {
+    if (loadingUser || !user) return
+    let cancelled = false
+
+    const loadPatientAndRecords = async () => {
+      setError(null)
+      setLoadingRecords(true)
+
+      try {
+        const patientRes = await fetch("/api/patients", { credentials: "include" })
+        if (patientRes.status === 401) {
+          router.push("/auth/login")
+          return
+        }
+
+        if (!patientRes.ok) throw new Error("Unable to load patient profile")
+
+        const patientJson = await patientRes.json()
+        const profile = patientJson?.patients?.find((p: any) => p.user?.id === user.id)
+        if (!profile) {
+          if (!cancelled) setError("We couldn't find your patient profile.")
+          return
+        }
+
+        if (!cancelled) setPatientId(profile.id)
+
+        const recordsRes = await fetch(`/api/health-tracker?patientId=${profile.id}`, { credentials: "include" })
+        if (recordsRes.status === 401) {
+          router.push("/auth/login")
+          return
+        }
+        if (!recordsRes.ok) throw new Error("Unable to load health records")
+
+        const { records: fetchedRecords } = await recordsRes.json()
+        if (!cancelled) setRecords(fetchedRecords || [])
+      } catch (err) {
+        console.error("[HealthTracker] fetch error:", err)
+        if (!cancelled) setError("We couldn't load your health tracker data. Please try again.")
+      } finally {
+        if (!cancelled) setLoadingRecords(false)
+      }
+    }
+
+    loadPatientAndRecords()
+
+    return () => {
+      cancelled = true
+    }
+  }, [loadingUser, router, user])
 
   const handleSubmit = async (data: HealthData) => {
+    if (!patientId) return
     try {
       setSubmitting(true)
       const response = await fetch("/api/health-tracker", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({
-          patientId: "current",
+          patientId,
           ...data,
         }),
       })
@@ -56,12 +112,21 @@ export default function HealthTrackerPage() {
       if (response.ok) {
         const newRecord = await response.json()
         setRecords((prev) => [newRecord.record, ...prev])
+      } else if (response.status === 401) {
+        router.push("/auth/login")
+      } else {
+        throw new Error("Failed to save health record")
       }
     } catch (error) {
-      console.error("[v0] Failed to submit health record:", error)
+      console.error("[HealthTracker] submit error:", error)
+      setError("We couldn't save that entry. Please try again.")
     } finally {
       setSubmitting(false)
     }
+  }
+
+  if (loadingUser) {
+    return <div className="flex items-center justify-center min-h-screen bg-background">Loading...</div>
   }
 
   return (
@@ -81,15 +146,17 @@ export default function HealthTrackerPage() {
             <p className="text-muted-foreground">Track and visualize your daily health metrics</p>
           </div>
 
+          {error && (
+            <div className="p-4 bg-amber-50 border border-amber-200 text-sm text-amber-900 rounded-lg">{error}</div>
+          )}
+
           <div className="grid lg:grid-cols-3 gap-6">
-            {/* Form */}
             <div className="lg:col-span-1">
-              <HealthTrackerForm onSubmit={handleSubmit} isLoading={submitting} />
+              <HealthTrackerForm onSubmit={handleSubmit} isLoading={submitting || !patientId} />
             </div>
 
-            {/* Chart */}
             <div className="lg:col-span-2">
-              {loading ? (
+              {loadingRecords ? (
                 <div className="flex items-center justify-center h-96">Loading health records...</div>
               ) : (
                 <HealthTrackerChart records={records} />

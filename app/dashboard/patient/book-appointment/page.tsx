@@ -17,10 +17,14 @@ interface Hospital {
 
 export default function BookAppointmentPage() {
   const router = useRouter()
+  const [user, setUser] = useState<any>(null)
+  const [patientId, setPatientId] = useState<string | null>(null)
   const [step, setStep] = useState(1)
   const [hospitals, setHospitals] = useState<Hospital[]>([])
-  const [loading, setLoading] = useState(true)
+  const [loadingUser, setLoadingUser] = useState(true)
+  const [loadingHospitals, setLoadingHospitals] = useState(true)
   const [submitting, setSubmitting] = useState(false)
+  const [statusMessage, setStatusMessage] = useState<string | null>(null)
   const [formData, setFormData] = useState({
     hospitalId: "",
     appointmentDate: "",
@@ -29,20 +33,76 @@ export default function BookAppointmentPage() {
   })
 
   useEffect(() => {
+    const userData = localStorage.getItem("user")
+    if (!userData) {
+      router.push("/auth/login")
+      return
+    }
+
+    const parsed = JSON.parse(userData)
+    if (parsed.role !== "PATIENT") {
+      router.push("/auth/login")
+      return
+    }
+
+    setUser(parsed)
+    setLoadingUser(false)
+  }, [router])
+
+  useEffect(() => {
+    if (loadingUser) return
+    let cancelled = false
+
+    const loadPatient = async () => {
+      try {
+        const res = await fetch("/api/patients", { credentials: "include" })
+        if (res.status === 401) {
+          router.push("/auth/login")
+          return
+        }
+        if (!res.ok) throw new Error("Unable to load patient profile")
+        const data = await res.json()
+        if (!cancelled) {
+          const profile = data?.patients?.find((p: any) => p.user?.id === user?.id)
+          if (profile?.id) {
+            setPatientId(profile.id)
+          } else {
+            setStatusMessage("We couldn't find your patient record. Please contact support.")
+          }
+        }
+      } catch (error) {
+        console.error("[BookAppointment] patient lookup failed:", error)
+        if (!cancelled) setStatusMessage("Unable to load your profile. Please refresh and try again.")
+      }
+    }
+
+    loadPatient()
+    return () => {
+      cancelled = true
+    }
+  }, [loadingUser, router, user])
+
+  useEffect(() => {
+    if (loadingUser) return
     fetchHospitals()
-  }, [])
+  }, [loadingUser])
 
   const fetchHospitals = async () => {
     try {
-      setLoading(true)
+      setLoadingHospitals(true)
       const response = await fetch("/api/hospitals", { credentials: "include" })
+      if (response.status === 401) {
+        router.push("/auth/login")
+        return
+      }
       if (!response.ok) throw new Error("Failed to fetch hospitals")
       const data = await response.json()
       setHospitals(data.hospitals || [])
     } catch (error) {
       console.error("Failed to fetch hospitals:", error)
+      setStatusMessage("Unable to load hospitals right now. Please try again.")
     } finally {
-      setLoading(false)
+      setLoadingHospitals(false)
     }
   }
 
@@ -59,27 +119,41 @@ export default function BookAppointmentPage() {
     e.preventDefault()
     try {
       setSubmitting(true)
+      setStatusMessage(null)
+
+      if (!patientId) {
+        throw new Error("Missing patient profile. Please refresh the page.")
+      }
+
       const response = await fetch("/api/appointments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ patientId: "current", ...formData }),
+        body: JSON.stringify({ patientId, ...formData }),
       })
-      if (!response.ok) throw new Error("Failed to book appointment")
+      if (response.status === 401) {
+        router.push("/auth/login")
+        return
+      }
+      if (!response.ok) {
+        const data = await response.json()
+        throw new Error(data?.error || "Failed to book appointment")
+      }
       router.push("/dashboard/patient/appointments")
     } catch (error) {
       console.error("Error booking appointment:", error)
-      alert("Error booking appointment")
+      const message = error instanceof Error ? error.message : "Error booking appointment"
+      setStatusMessage(message)
     } finally {
       setSubmitting(false)
     }
   }
 
-  if (loading) {
+  if (loadingUser || loadingHospitals) {
     return (
       <div className="flex h-screen bg-background">
         <PatientSidebar />
-        <main className="flex-1 flex items-center justify-center">Loading hospitals...</main>
+        <main className="flex-1 flex items-center justify-center">Loading appointment tools...</main>
       </div>
     )
   }
@@ -100,6 +174,11 @@ export default function BookAppointmentPage() {
           </div>
 
           <Card className="p-8">
+            {statusMessage && (
+              <div className="mb-4 p-3 rounded-lg text-sm border border-amber-200 bg-amber-50 text-amber-900">
+                {statusMessage}
+              </div>
+            )}
             <form onSubmit={handleSubmit} className="space-y-6">
               {step === 1 && (
                 <>

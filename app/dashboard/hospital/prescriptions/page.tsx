@@ -16,7 +16,13 @@ interface Prescription {
   duration: string
   issueDate: string
   expiryDate?: string
-  patient: { name: string; id: string }
+  patient: {
+    id: string
+    user?: {
+      name?: string
+      email?: string
+    }
+  }
 }
 
 export default function PrescriptionsPage() {
@@ -44,7 +50,7 @@ export default function PrescriptionsPage() {
 
   const filtered = prescriptions.filter(
     (p) =>
-      p.patient?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      p.patient?.user?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       p.medicationName?.toLowerCase().includes(searchTerm.toLowerCase()),
   )
 
@@ -66,25 +72,25 @@ export default function PrescriptionsPage() {
     <div className="flex h-screen bg-background">
       <HospitalSidebar />
 
-      <main className="flex-1 overflow-auto p-6 pt-16 md:pt-6">
-        <div className="max-w-6xl mx-auto space-y-6">
-          <div className="flex justify-between items-center">
-            <h1 className="text-3xl font-bold text-foreground">Prescriptions</h1>
-            <Link href="/dashboard/hospital/prescriptions/new">
-              <Button className="text-base">Issue New Prescription</Button>
+      <main className="flex-1 overflow-auto p-3 sm:p-6 pt-16 md:pt-6">
+        <div className="max-w-6xl mx-auto space-y-4 sm:space-y-6">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-0">
+            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Prescriptions</h1>
+            <Link href="/dashboard/hospital/prescriptions/new" className="w-full sm:w-auto">
+              <Button className="text-xs sm:text-base w-full sm:w-auto">Issue New Prescription</Button>
             </Link>
           </div>
 
-          <Card className="p-4">
+          <Card className="p-3 sm:p-4">
             <Input
               placeholder="Search by patient name or medication..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="py-2 px-3 text-base"
+              className="py-2 px-3 text-xs sm:text-base"
             />
           </Card>
 
-          <Card className="p-6">
+          <Card className="p-3 sm:p-6">
             <div className="space-y-3">
               {filtered.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">No prescriptions found</div>
@@ -92,20 +98,22 @@ export default function PrescriptionsPage() {
                 filtered.map((p) => (
                   <div
                     key={p.id}
-                    className="p-4 rounded-lg border border-border hover:border-primary/50 transition-colors flex justify-between items-center"
+                    className="p-3 sm:p-4 rounded-lg border border-border hover:border-primary/50 transition-colors flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4"
                   >
-                    <div className="flex-1">
-                      <p className="font-semibold text-foreground">{p.patient?.name}</p>
-                      <p className="text-sm text-muted-foreground">{p.medicationName}</p>
-                      <div className="flex items-center gap-4 mt-2">
-                        <span className="text-sm text-muted-foreground">Dosage: {p.dosage}</span>
-                        <span className="text-sm text-muted-foreground">Frequency: {p.frequency}</span>
-                        <span className="text-sm text-muted-foreground">
+                    <div className="flex-1 w-full">
+                      <p className="font-semibold text-foreground text-base sm:text-lg">
+                        {p.patient?.user?.name || "Unknown Patient"}
+                      </p>
+                      <p className="text-xs sm:text-sm text-muted-foreground">{p.medicationName}</p>
+                      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 mt-2 flex-wrap">
+                        <span className="text-xs sm:text-sm text-muted-foreground">Dosage: {p.dosage}</span>
+                        <span className="text-xs sm:text-sm text-muted-foreground">Frequency: {p.frequency}</span>
+                        <span className="text-xs sm:text-sm text-muted-foreground">
                           Issued: {new Date(p.issueDate).toLocaleDateString()}
                         </span>
                       </div>
                     </div>
-                    <Badge className={isExpired(p.expiryDate) ? "bg-red-100 text-red-800" : "bg-green-100 text-green-800"}>
+                    <Badge className={`whitespace-nowrap ${isExpired(p.expiryDate) ? "bg-red-100 text-red-800" : "bg-green-100 text-green-800"}`}>
                       {isExpired(p.expiryDate) ? "Expired" : "Active"}
                     </Badge>
                   </div>
