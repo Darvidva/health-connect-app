@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "../../../../lib/prisma"
 import { getAuthenticatedUser } from "../../../../lib/serverAuth"
 
+// Prevent static generation for this route
+export const dynamic = "force-dynamic"
+
 export async function GET(request: NextRequest, context: any) {
   try {
     const params = typeof context?.params?.then === "function" ? await context.params : context?.params

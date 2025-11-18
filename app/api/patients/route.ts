@@ -4,6 +4,9 @@ import { hashPassword } from "../../../lib/auth"
 import { getAuthenticatedUser } from "../../../lib/serverAuth"
 import { randomBytes } from "crypto"
 
+// Prevent static generation for this route
+export const dynamic = "force-dynamic"
+
 export async function POST(request: NextRequest) {
   try {
     const caller = await getAuthenticatedUser(request)
