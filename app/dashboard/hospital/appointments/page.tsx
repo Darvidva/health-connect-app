@@ -11,10 +11,7 @@
     id: string
     appointmentDate?: string
     appointmentTime?: string
-    patient?: {
-      dateOfBirth?: string
-      user?: { name?: string; email?: string }
-    }
+    patient?: { name?: string; dateOfBirth?: string }
     reason?: string
     status?: string
     location?: string
@@ -107,7 +104,7 @@
                     appointments.map((apt) => (
                       <div key={apt.id} className="p-3 sm:p-4 rounded-lg border border-border hover:border-primary/50 transition-colors flex flex-col sm:flex-row justify-between items-start gap-3 sm:gap-4">
                         <div className="flex-1 w-full">
-                          <p className="font-semibold text-foreground text-base sm:text-lg">{apt.patient?.user?.name ?? "Unknown Patient"}</p>
+                          <p className="font-semibold text-foreground text-base sm:text-lg">{apt.patient?.name ?? "Unknown Patient"}</p>
                           <p className="text-xs sm:text-sm text-muted-foreground">Age: {calculateAge(apt.patient?.dateOfBirth)}</p>
                           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 mt-2 flex-wrap">
                             <span className="text-xs sm:text-sm text-muted-foreground">{apt.appointmentDate ? new Date(apt.appointmentDate).toLocaleDateString() : ""} {apt.appointmentTime ? `at ${apt.appointmentTime}` : ""}</span>

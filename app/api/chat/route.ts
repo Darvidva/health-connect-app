@@ -177,28 +177,14 @@ export async function GET(request: NextRequest) {
         data: { isRead: true },
       })
 
-      const formattedMessages = messages.map((msg) => {
-        // Determine if the current caller sent this message
-        const isSender = (caller.role === "DOCTOR" && msg.doctorId === caller.id) || 
-                        (caller.role === "PATIENT" && msg.patientId === caller.id)
-        
-        // Get the other party's name for display
-        let otherPartyName = "Unknown"
-        if (caller.role === "DOCTOR") {
-          otherPartyName = msg.patient?.name || "Patient"
-        } else {
-          otherPartyName = msg.doctor?.name || "Doctor"
-        }
-        
-        return {
-          id: msg.id,
-          sender: isSender ? "user" : "other",
-          senderName: isSender ? (caller.name || "You") : otherPartyName,
-          text: msg.message,
-          timestamp: new Date(msg.createdAt).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" }),
-          isRead: msg.isRead,
-        }
-      })
+      const formattedMessages = messages.map((msg) => ({
+        id: msg.id,
+        sender: msg.doctorId === caller.id ? "user" : "other",
+        senderName: msg.doctorId === caller.id ? msg.doctor.name || "You" : msg.patient.name || "Other",
+        text: msg.message,
+        timestamp: new Date(msg.createdAt).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" }),
+        isRead: msg.isRead,
+      }))
 
       return NextResponse.json({ messages: formattedMessages }, { status: 200 })
     }

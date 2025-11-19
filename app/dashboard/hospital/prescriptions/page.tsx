@@ -16,13 +16,7 @@ interface Prescription {
   duration: string
   issueDate: string
   expiryDate?: string
-  patient: {
-    id: string
-    user?: {
-      name?: string
-      email?: string
-    }
-  }
+  patient: { name: string; id: string }
 }
 
 export default function PrescriptionsPage() {
@@ -50,7 +44,7 @@ export default function PrescriptionsPage() {
 
   const filtered = prescriptions.filter(
     (p) =>
-      p.patient?.user?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      p.patient?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       p.medicationName?.toLowerCase().includes(searchTerm.toLowerCase()),
   )
 
@@ -101,9 +95,7 @@ export default function PrescriptionsPage() {
                     className="p-3 sm:p-4 rounded-lg border border-border hover:border-primary/50 transition-colors flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4"
                   >
                     <div className="flex-1 w-full">
-                      <p className="font-semibold text-foreground text-base sm:text-lg">
-                        {p.patient?.user?.name || "Unknown Patient"}
-                      </p>
+                      <p className="font-semibold text-foreground text-base sm:text-lg">{p.patient?.name}</p>
                       <p className="text-xs sm:text-sm text-muted-foreground">{p.medicationName}</p>
                       <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 mt-2 flex-wrap">
                         <span className="text-xs sm:text-sm text-muted-foreground">Dosage: {p.dosage}</span>

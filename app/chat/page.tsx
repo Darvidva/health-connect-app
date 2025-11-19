@@ -1,13 +1,12 @@
 "use client"
 
-import { useEffect, useState, useRef } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
 import { PatientSidebar } from "@/components/dashboard/patient-sidebar"
 import { HospitalSidebar } from "@/components/dashboard/hospital-sidebar"
-import { MessageCircle, Search, Send, User, Stethoscope, Phone, Info } from "lucide-react"
+import { MessageCircle } from "lucide-react"
 
 interface Message {
   id: string
@@ -26,30 +25,19 @@ interface Conversation {
   lastMessage: string
   lastMessageTime: string
   unreadCount: number
-}
-
-interface DoctorContact {
-  id: string
-  name: string
-  email: string
-  hospitalName: string
-  specialization: string
+  avatar?: string
 }
 
 export default function ChatPage() {
   const router = useRouter()
-  const messagesEndRef = useRef<HTMLDivElement>(null)
   const [user, setUser] = useState<any>(null)
   const [conversations, setConversations] = useState<Conversation[]>([])
-  const [doctors, setDoctors] = useState<DoctorContact[]>([])
   const [loadingConversations, setLoadingConversations] = useState(true)
-  const [loadingDoctors, setLoadingDoctors] = useState(false)
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null)
-  const [mobileView, setMobileView] = useState<"conversations" | "chat" | "contacts">("conversations")
+  const [mobileTab, setMobileTab] = useState<"conversations" | "chat">("conversations")
   const [messages, setMessages] = useState<Message[]>([])
   const [loadingMessages, setLoadingMessages] = useState(false)
   const [messageInput, setMessageInput] = useState("")
-  const [searchQuery, setSearchQuery] = useState("")
 
   useEffect(() => {
     const userData = localStorage.getItem("user")
@@ -71,7 +59,7 @@ export default function ChatPage() {
         if (!res.ok) throw new Error("Failed to fetch conversations")
         const result = await res.json()
         setConversations(result.conversations || [])
-
+        
         // Set first conversation as selected if available
         if (result.conversations?.length > 0 && !selectedConversationId) {
           setSelectedConversationId(result.conversations[0].participantId)
@@ -85,36 +73,11 @@ export default function ChatPage() {
     }
 
     fetchConversations()
-  }, [user])
-
-  // Fetch doctors for patients
-  useEffect(() => {
-    if (!user || user.role !== "PATIENT") return
-
-    const fetchDoctors = async () => {
-      try {
-        setLoadingDoctors(true)
-        const res = await fetch("/api/doctors", { credentials: "include" })
-        if (res.ok) {
-          const result = await res.json()
-          setDoctors(result.doctors || [])
-        }
-      } catch (err) {
-        console.error("Failed to fetch doctors:", err)
-      } finally {
-        setLoadingDoctors(false)
-      }
-    }
-
-    fetchDoctors()
-  }, [user])
+  }, [user, selectedConversationId])
 
   // Fetch messages when selected conversation changes
   useEffect(() => {
-    if (!selectedConversationId) {
-      setMessages([])
-      return
-    }
+    if (!selectedConversationId) return
 
     const fetchMessages = async () => {
       try {
@@ -136,31 +99,8 @@ export default function ChatPage() {
     fetchMessages()
   }, [selectedConversationId])
 
-  // Auto-scroll to bottom when messages change
-  useEffect(() => {
-    if (messages.length > 0) {
-      setTimeout(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
-      }, 100)
-    }
-  }, [messages])
-
   const handleSendMessage = async () => {
     if (!messageInput.trim() || !selectedConversationId) return
-
-    const messageText = messageInput.trim()
-    setMessageInput("")
-
-    // Optimistic update
-    const tempMessage: Message = {
-      id: `temp-${Date.now()}`,
-      sender: "user",
-      senderName: user?.name || "You",
-      text: messageText,
-      timestamp: new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" }),
-      isRead: true,
-    }
-    setMessages((prev) => [...prev, tempMessage])
 
     try {
       const res = await fetch("/api/chat", {
@@ -168,21 +108,25 @@ export default function ChatPage() {
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({
-          message: messageText,
+          message: messageInput,
           recipientId: selectedConversationId,
         }),
       })
 
       if (!res.ok) throw new Error("Failed to send message")
 
-      // Refresh messages to get the real message from server
-      const messagesRes = await fetch(`/api/chat?mode=messages&recipientId=${selectedConversationId}`, {
-        credentials: "include",
-      })
-      if (messagesRes.ok) {
-        const result = await messagesRes.json()
-        setMessages(result.messages || [])
+      // Add optimistic message to UI
+      const newMessage: Message = {
+        id: Math.random().toString(),
+        sender: "user",
+        senderName: user?.name || "You",
+        text: messageInput,
+        timestamp: new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" }),
+        isRead: true,
       }
+
+      setMessages([...messages, newMessage])
+      setMessageInput("")
 
       // Refresh conversations to update last message
       const convRes = await fetch("/api/chat?mode=conversations", { credentials: "include" })
@@ -192,280 +136,161 @@ export default function ChatPage() {
       }
     } catch (err) {
       console.error("Failed to send message:", err)
-      // Remove optimistic message on error
-      setMessages((prev) => prev.filter((m) => m.id !== tempMessage.id))
-      setMessageInput(messageText) // Restore input
     }
   }
 
-  const handleStartChat = (doctorId: string) => {
-    setSelectedConversationId(doctorId)
-    setMobileView("chat")
-  }
-
   const selectedConversation = conversations.find((c) => c.participantId === selectedConversationId)
-  const filteredConversations = conversations.filter(
-    (c) =>
-      c.participantName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.participantRole.toLowerCase().includes(searchQuery.toLowerCase())
-  )
-  const filteredDoctors = doctors.filter(
-    (d) =>
-      d.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      d.specialization.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      d.hospitalName.toLowerCase().includes(searchQuery.toLowerCase())
-  )
 
   const SidebarComponent = user?.role === "DOCTOR" ? HospitalSidebar : PatientSidebar
-  const isPatient = user?.role === "PATIENT"
 
   return (
-    <div className="flex h-screen bg-slate-50 flex-col md:flex-row">
+    <div className="flex h-screen bg-background flex-col md:flex-row">
       <SidebarComponent />
 
+      {/* Conversations List - Hidden on mobile, shown on tabs */}
       <main className="flex-1 flex flex-col md:flex-row overflow-hidden pl-16 md:pl-0 pt-16 md:pt-0">
-        {/* Conversations/Contacts Sidebar */}
         <div
-          className={`w-full md:w-80 lg:w-96 border-r border-slate-200 bg-white flex flex-col ${
-            mobileView === "conversations" || mobileView === "contacts" ? "flex" : "hidden"
-          } md:flex`}
+          className={`w-full md:w-80 border-r border-border flex flex-col ${mobileTab === "conversations" ? "flex" : "hidden"} md:flex`}
         >
-          {/* Header with Search */}
-          <div className="p-4 border-b border-slate-200 space-y-3">
-            <h2 className="text-xl font-semibold text-slate-900">Messages</h2>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <Input
-                placeholder="Search..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 h-9 text-sm"
-              />
-            </div>
+          <div className="p-4 border-b border-border">
+            <h2 className="text-lg sm:text-xl font-semibold text-foreground">Messages</h2>
           </div>
 
-          {/* Tabs for Patients */}
-          {isPatient && (
-            <div className="flex border-b border-slate-200">
-              <button
-                onClick={() => setMobileView("conversations")}
-                className={`flex-1 px-4 py-2.5 text-sm font-medium transition-colors ${
-                  mobileView === "conversations"
-                    ? "text-primary border-b-2 border-primary bg-slate-50"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-                }`}
-              >
-                Conversations
-              </button>
-              <button
-                onClick={() => setMobileView("contacts")}
-                className={`flex-1 px-4 py-2.5 text-sm font-medium transition-colors ${
-                  mobileView === "contacts"
-                    ? "text-primary border-b-2 border-primary bg-slate-50"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-                }`}
-              >
-                Doctors
-              </button>
-            </div>
-          )}
-
-          {/* Conversations List */}
-          <div className="flex-1 overflow-y-auto">
-            {mobileView === "conversations" ? (
-              loadingConversations ? (
-                <div className="p-4 text-center text-slate-500 text-sm">Loading...</div>
-              ) : filteredConversations.length === 0 ? (
-                <div className="p-4 text-center text-slate-500 text-sm">
-                  {searchQuery ? "No conversations found" : "No conversations yet"}
-                </div>
-              ) : (
-                filteredConversations.map((conv) => (
-                  <button
-                    key={conv.participantId}
-                    onClick={() => {
-                      setSelectedConversationId(conv.participantId)
-                      setMobileView("chat")
-                    }}
-                    className={`w-full text-left p-4 border-b border-slate-100 hover:bg-slate-50 transition-colors ${
-                      selectedConversationId === conv.participantId ? "bg-slate-100" : ""
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-1">
-                          <h3 className="font-semibold text-slate-900 text-sm truncate">{conv.participantName}</h3>
-                          {conv.unreadCount > 0 && (
-                            <Badge className="bg-primary text-white text-xs h-5 min-w-5 flex items-center justify-center px-1.5">
-                              {conv.unreadCount}
-                            </Badge>
-                          )}
-                        </div>
-                        <p className="text-xs text-slate-500 mb-1">{conv.participantRole}</p>
-                        <p className="text-sm text-slate-600 truncate">{conv.lastMessage}</p>
-                        <p className="text-xs text-slate-400 mt-1">{conv.lastMessageTime}</p>
-                      </div>
-                    </div>
-                  </button>
-                ))
-              )
+          <div className="flex-1 overflow-auto">
+            {loadingConversations ? (
+              <div className="p-4 text-center text-muted-foreground text-sm">Loading conversations...</div>
+            ) : conversations.length === 0 ? (
+              <div className="p-4 text-center text-muted-foreground text-sm">No conversations yet</div>
             ) : (
-              // Doctors Contacts List
-              loadingDoctors ? (
-                <div className="p-4 text-center text-slate-500 text-sm">Loading...</div>
-              ) : filteredDoctors.length === 0 ? (
-                <div className="p-4 text-center text-slate-500 text-sm">
-                  {searchQuery ? "No doctors found" : "No doctors available"}
-                </div>
-              ) : (
-                filteredDoctors.map((doctor) => (
-                  <button
-                    key={doctor.id}
-                    onClick={() => handleStartChat(doctor.id)}
-                    className="w-full text-left p-4 border-b border-slate-100 hover:bg-slate-50 transition-colors"
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center flex-shrink-0">
-                        <Stethoscope className="w-5 h-5 text-emerald-600" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold text-slate-900 text-sm mb-1">{doctor.name}</h3>
-                        <p className="text-xs text-slate-500 mb-1">{doctor.specialization}</p>
-                        <p className="text-xs text-slate-400 truncate">{doctor.hospitalName}</p>
-                      </div>
-                    </div>
-                  </button>
-                ))
-              )
+              conversations.map((conv) => (
+                <button
+                  key={conv.participantId}
+                  onClick={() => {
+                    setSelectedConversationId(conv.participantId)
+                    setMobileTab("chat")
+                  }}
+                  className={`w-full text-left p-3 sm:p-4 border-b border-border hover:bg-secondary/50 transition-colors ${
+                    selectedConversationId === conv.participantId ? "bg-secondary" : ""
+                  }`}
+                >
+                  <div className="flex justify-between items-start mb-2">
+                    <h3 className="font-semibold text-foreground text-sm sm:text-base truncate">
+                      {conv.participantName}
+                    </h3>
+                    {conv.unreadCount > 0 && (
+                      <span className="bg-primary text-white text-xs rounded-full w-5 h-5 flex items-center justify-center flex-shrink-0">
+                        {conv.unreadCount}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs sm:text-sm text-muted-foreground">{conv.participantRole}</p>
+                  <p className="text-xs text-muted-foreground mt-2 line-clamp-1">{conv.lastMessage}</p>
+                  <p className="text-xs text-muted-foreground mt-1">{conv.lastMessageTime}</p>
+                </button>
+              ))
             )}
           </div>
         </div>
 
         {/* Chat Area */}
-        <div className={`flex-1 flex flex-col bg-white ${mobileView === "chat" ? "flex" : "hidden"} md:flex`}>
-          {selectedConversationId ? (
-            <>
-              {/* Chat Header */}
-              <div className="p-4 border-b border-slate-200 flex items-center justify-between">
-                <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <div className="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center flex-shrink-0">
-                    <User className="w-5 h-5 text-slate-600" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <h2 className="font-semibold text-slate-900 text-base truncate">
-                      {selectedConversation?.participantName || "Unknown"}
-                    </h2>
-                    <p className="text-xs text-slate-500 truncate">{selectedConversation?.participantRole || "User"}</p>
-                  </div>
-                </div>
-                <div className="flex gap-2 flex-shrink-0">
-                  <Button variant="outline" size="sm" className="h-8 w-8 p-0">
-                    <Phone className="w-4 h-4" />
-                  </Button>
-                  <Button variant="outline" size="sm" className="h-8 w-8 p-0">
-                    <Info className="w-4 h-4" />
-                  </Button>
-                </div>
-              </div>
-
-              {/* Messages Container */}
-              <div className="flex-1 overflow-y-auto p-4 bg-slate-50">
-                {loadingMessages ? (
-                  <div className="flex items-center justify-center h-full text-slate-500">Loading messages...</div>
-                ) : messages.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center h-full text-slate-500 space-y-2">
-                    <MessageCircle className="w-12 h-12 text-slate-300" />
-                    <p className="text-sm">No messages yet. Start the conversation!</p>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {messages.map((msg) => {
-                      const isUserMessage = msg.sender === "user"
-                      return (
-                        <div
-                          key={msg.id}
-                          className={`flex w-full ${isUserMessage ? "justify-end pl-8" : "justify-start pr-8"}`}
-                        >
-                          <div
-                            className={`max-w-[75%] sm:max-w-md px-4 py-2.5 rounded-2xl shadow-sm ${
-                              isUserMessage
-                                ? "bg-primary text-white ml-auto"
-                                : "bg-white text-slate-900 border border-slate-200 mr-auto"
-                            }`}
-                          >
-                            {!isUserMessage && (
-                              <p className="text-xs font-medium mb-1.5 opacity-90">{msg.senderName}</p>
-                            )}
-                            <p className="text-sm break-words whitespace-pre-wrap leading-relaxed">{msg.text}</p>
-                            <p
-                              className={`text-xs mt-1.5 ${
-                                isUserMessage ? "text-white/70" : "text-slate-400"
-                              }`}
-                            >
-                              {msg.timestamp}
-                            </p>
-                          </div>
-                        </div>
-                      )
-                    })}
-                    <div ref={messagesEndRef} />
-                  </div>
-                )}
-              </div>
-
-              {/* Message Input */}
-              <div className="p-4 border-t border-slate-200 bg-white">
-                <div className="flex gap-2">
-                  <Input
-                    placeholder="Type your message..."
-                    value={messageInput}
-                    onChange={(e) => setMessageInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && !e.shiftKey) {
-                        e.preventDefault()
-                        handleSendMessage()
-                      }
-                    }}
-                    className="flex-1 h-10 text-sm"
-                  />
-                  <Button onClick={handleSendMessage} size="sm" className="h-10 px-4" disabled={!messageInput.trim()}>
-                    <Send className="w-4 h-4" />
-                  </Button>
-                </div>
-              </div>
-            </>
-          ) : (
-            <div className="flex-1 flex items-center justify-center">
-              <div className="text-center space-y-2">
-                <MessageCircle className="w-16 h-16 text-slate-300 mx-auto" />
-                <p className="text-slate-500">Select a conversation to start messaging</p>
-              </div>
+        <div className={`flex-1 flex flex-col ${mobileTab === "chat" ? "flex" : "hidden"} md:flex`}>
+          {/* Header */}
+          <div className="p-3 sm:p-4 border-b border-border flex justify-between items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <h2 className="text-base sm:text-lg font-semibold text-foreground truncate">
+                {selectedConversation?.participantName}
+              </h2>
+              <p className="text-xs sm:text-sm text-muted-foreground truncate">
+                {selectedConversation?.participantRole}
+              </p>
             </div>
-          )}
+            <div className="flex gap-1 sm:gap-2 flex-shrink-0">
+              <Button variant="outline" size="sm" className="text-xs sm:text-sm bg-transparent">
+                Call
+              </Button>
+              <Button variant="outline" size="sm" className="text-xs sm:text-sm bg-transparent">
+                Info
+              </Button>
+            </div>
+          </div>
+
+          {/* Messages */}
+          <div className="flex-1 overflow-auto p-3 sm:p-4 space-y-4">
+            {loadingMessages ? (
+              <div className="flex items-center justify-center h-full text-muted-foreground">
+                Loading messages...
+              </div>
+            ) : messages.length === 0 ? (
+              <div className="flex items-center justify-center h-full text-muted-foreground">
+                No messages yet. Start the conversation!
+              </div>
+            ) : (
+              messages.map((msg) => (
+                <div key={msg.id} className={`flex ${msg.sender === "user" ? "justify-end" : "justify-start"}`}>
+                  <div
+                    className={`max-w-xs sm:max-w-sm md:max-w-md px-3 sm:px-4 py-2 rounded-lg space-y-1 ${
+                      msg.sender === "user" ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground"
+                    }`}
+                  >
+                    <p className="text-xs opacity-75">{msg.senderName}</p>
+                    <p className="text-sm sm:text-base break-words">{msg.text}</p>
+                    <p className="text-xs opacity-60">{msg.timestamp}</p>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Message Input */}
+          <div className="p-3 sm:p-4 border-t border-border space-y-2 sm:space-y-3">
+            <div className="flex gap-2 sm:gap-3">
+              <Input
+                placeholder="Type your message..."
+                value={messageInput}
+                onChange={(e) => setMessageInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault()
+                    handleSendMessage()
+                  }
+                }}
+                className="py-2 px-3 text-sm sm:text-base"
+              />
+              <Button onClick={handleSendMessage} className="text-sm sm:text-base px-3 sm:px-6">
+                Send
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">Press Enter to send, Shift+Enter for new line</p>
+          </div>
         </div>
       </main>
 
-      {/* Mobile Navigation */}
-      <div className="fixed bottom-0 left-0 right-0 md:hidden bg-white border-t border-slate-200 flex gap-1 p-2 pl-20 z-10">
+      <div className="fixed bottom-0 left-0 right-0 md:hidden bg-background border-t border-border flex gap-2 p-2 pl-16 z-10">
         <Button
-          variant={mobileView === "conversations" ? "default" : "ghost"}
-          onClick={() => setMobileView("conversations")}
-          className="flex-1 text-xs h-10"
+          variant={mobileTab === "conversations" ? "default" : "outline"}
+          onClick={() => setMobileTab("conversations")}
+          className="flex-1 text-xs sm:text-sm gap-2"
         >
-          <MessageCircle className="w-4 h-4 mr-1" />
-          Chats
+          <MessageCircle className="w-4 h-4" />
+          Conversations
         </Button>
-        {isPatient && (
-          <Button
-            variant={mobileView === "contacts" ? "default" : "ghost"}
-            onClick={() => setMobileView("contacts")}
-            className="flex-1 text-xs h-10"
-          >
-            <Stethoscope className="w-4 h-4 mr-1" />
-            Doctors
-          </Button>
-        )}
+        <Button
+          variant={mobileTab === "chat" ? "default" : "outline"}
+          onClick={() => setMobileTab("chat")}
+          className="flex-1 text-xs sm:text-sm gap-2"
+        >
+          <MessageCircle className="w-4 h-4" />
+          Chat
+        </Button>
       </div>
+
+      <style>{`
+        @media (max-width: 768px) {
+          main {
+            padding-bottom: 3rem;
+          }
+        }
+      `}</style>
     </div>
   )
 }
