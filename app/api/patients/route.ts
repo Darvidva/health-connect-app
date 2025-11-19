@@ -107,16 +107,57 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    // Fetch all patients
-    const patients = await prisma.patient.findMany({
-      include: {
-        user: {
-          select: { id: true, name: true, email: true, role: true },
-        },
-      },
-    })
+    if (caller.role === "DOCTOR" || caller.role === "ADMIN") {
+      // Find the hospital associated with the doctor
+      const hospital = await prisma.hospital.findUnique({
+        where: { userId: caller.id },
+      })
 
-    return NextResponse.json({ patients }, { status: 200 })
+      if (!hospital) {
+        return NextResponse.json({ patients: [] }, { status: 200 })
+      }
+
+      // Find all patient IDs that have appointments or prescriptions with this hospital
+      const appointmentPatientIds = (
+        await prisma.appointment.findMany({
+          where: { hospitalId: hospital.id },
+          select: { patientId: true },
+          distinct: ["patientId"],
+        })
+      ).map((apt) => apt.patientId)
+
+      const prescriptionPatientIds = (
+        await prisma.prescription.findMany({
+          where: { hospitalId: hospital.id },
+          select: { patientId: true },
+          distinct: ["patientId"],
+        })
+      ).map((presc) => presc.patientId)
+
+      // Combine and get unique patient IDs
+      const patientIds = [...new Set([...appointmentPatientIds, ...prescriptionPatientIds])]
+
+      if (patientIds.length === 0) {
+        return NextResponse.json({ patients: [] }, { status: 200 })
+      }
+
+      // Fetch only patients registered under this hospital
+      const patients = await prisma.patient.findMany({
+        where: {
+          id: { in: patientIds },
+        },
+        include: {
+          user: {
+            select: { id: true, name: true, email: true, role: true },
+          },
+        },
+      })
+
+      return NextResponse.json({ patients }, { status: 200 })
+    }
+
+    // For patients, return empty array (patients don't need to see other patients)
+    return NextResponse.json({ patients: [] }, { status: 200 })
   } catch (error) {
     console.error("Error fetching patients:", error)
     return NextResponse.json({ error: "Server error fetching patients" }, { status: 500 })
