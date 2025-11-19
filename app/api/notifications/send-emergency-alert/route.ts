@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
       notificationsSent += contactNotifications.length
     }
 
-    console.log("[v0] Emergency alert sent:", { notification, notificationsSent })
+    console.log("Emergency alert sent:", { notification, notificationsSent })
 
     return NextResponse.json(
       {
@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     )
   } catch (error) {
-    console.error("[v0] Emergency alert error:", error)
+    console.error("Emergency alert error:", error)
     const errorMessage = error instanceof Error ? error.message : "Internal server error"
     return NextResponse.json(
       { error: errorMessage },

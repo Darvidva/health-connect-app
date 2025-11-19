@@ -24,24 +24,18 @@ export default function LoginPage() {
     setError("")
 
     try {
-      console.log("[v0] Attempting login with email:", email, "role:", role)
-
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password, role }),
       })
 
-      console.log("[v0] Login response status:", response.status)
-
       const contentType = response.headers.get("content-type")
       if (!contentType?.includes("application/json")) {
-        console.error("[v0] Invalid content-type:", contentType)
         throw new Error("Invalid response from server. Please try again.")
       }
 
       const data = await response.json()
-      console.log("[v0] Login response data:", data)
 
       if (!response.ok) {
         throw new Error(data.message || "Login failed")
@@ -55,7 +49,7 @@ export default function LoginPage() {
       router.push(role === "PATIENT" ? "/dashboard/patient" : "/dashboard/hospital")
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : "Login failed"
-      console.error("[v0] Login error:", errorMessage)
+      console.error("Login error:", errorMessage)
       setError(errorMessage)
     } finally {
       setLoading(false)

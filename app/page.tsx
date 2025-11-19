@@ -37,7 +37,7 @@ export default function LandingPage() {
             <h2 className="text-5xl font-bold text-foreground text-balance">Healthcare Made Simple & Accessible</h2>
             <p className="text-xl text-muted-foreground text-balance">
               HealthConnect bridges the gap between hospitals and patients with secure communication, appointment
-              scheduling, and comprehensive health management—designed for everyone, especially seniors.
+              scheduling, and comprehensive health management designed for everyone, especially seniors.
             </p>
             <div className="flex flex-col sm:flex-row gap-4">
               <Link href="/auth/signup?role=patient">

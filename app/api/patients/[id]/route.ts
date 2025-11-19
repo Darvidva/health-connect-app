@@ -30,7 +30,7 @@ export async function GET(request: NextRequest, context: any) {
 
     return NextResponse.json(patient, { status: 200 })
   } catch (error) {
-    console.error("[v0] Error fetching patient:", error)
+    console.error("Error fetching patient:", error)
     return NextResponse.json(
       { error: "Failed to fetch patient" },
       { status: 500 }
@@ -94,11 +94,11 @@ export async function PUT(request: NextRequest, context: any) {
       },
     })
 
-    console.log("[v0] Patient updated:", updatedPatient)
+    console.log("Patient updated:", updatedPatient)
 
     return NextResponse.json(updatedPatient, { status: 200 })
   } catch (error) {
-    console.error("[v0] Error updating patient:", error)
+    console.error("Error updating patient:", error)
     return NextResponse.json(
       { error: "Failed to update patient" },
       { status: 500 }

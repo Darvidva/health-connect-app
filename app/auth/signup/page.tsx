@@ -62,8 +62,6 @@ export default function SignupPage() {
     setError("")
 
     try {
-      console.log("[v0] Attempting signup with email:", formData.email)
-
       const response = await fetch("/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -73,16 +71,12 @@ export default function SignupPage() {
         }),
       })
 
-      console.log("[v0] Signup response status:", response.status)
-
       const contentType = response.headers.get("content-type")
       if (!contentType?.includes("application/json")) {
-        console.error("[v0] Invalid content-type:", contentType)
         throw new Error("Invalid response from server. Please try again.")
       }
 
       const data = await response.json()
-      console.log("[v0] Signup response data:", data)
 
       if (!response.ok) {
         throw new Error(data.message || "Signup failed")
@@ -93,7 +87,7 @@ export default function SignupPage() {
       router.push("/dashboard/hospital")
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : "Signup failed"
-      console.error("[v0] Signup error:", errorMessage)
+      console.error("Signup error:", errorMessage)
       setError(errorMessage)
     } finally {
       setLoading(false)

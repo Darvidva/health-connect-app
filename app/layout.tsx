@@ -9,7 +9,6 @@ const _geistMono = Geist_Mono({ subsets: ["latin"] })
 export const metadata: Metadata = {
   title: "HealthConnect - Healthcare Management System",
   description: "Secure hospital-patient communication and health management platform",
-  generator: "v0.app",
 }
 
 export default function RootLayout({

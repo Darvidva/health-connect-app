@@ -42,7 +42,7 @@ export default function PatientHealthTrackerPage() {
       setRecords(data.records || [])
       setPatientName("Patient")
     } catch (error) {
-      console.error("[v0] Failed to fetch health records:", error)
+      console.error("Failed to fetch health records:", error)
     } finally {
       setLoading(false)
     }
@@ -65,7 +65,7 @@ export default function PatientHealthTrackerPage() {
         setRecords((prev) => [newRecord.record, ...prev])
       }
     } catch (error) {
-      console.error("[v0] Failed to add health record:", error)
+      console.error("Failed to add health record:", error)
     } finally {
       setSubmitting(false)
     }

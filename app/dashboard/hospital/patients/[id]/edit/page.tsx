@@ -61,7 +61,7 @@ export default function EditPatientPage() {
         allergies: patient.allergies || "",
       })
     } catch (error) {
-      console.error("[v0] Failed to fetch patient:", error)
+      console.error("Failed to fetch patient:", error)
       alert("Failed to load patient data")
     } finally {
       setLoading(false)

@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
       },
     })
 
-    console.log("[v0] Patient created successfully:", { user, patient })
+    console.log("Patient created successfully:", { user, patient })
 
     // Return the temporary password ONLY during creation (POST), displayed in modal
     // This is secure because it's only shown once to authenticated hospital staff
@@ -92,7 +92,7 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     )
   } catch (error) {
-    console.error("[v0] Error creating patient:", error)
+    console.error("Error creating patient:", error)
     return NextResponse.json(
       { error: "Server error creating patient", details: String(error) },
       { status: 500 }
@@ -118,7 +118,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ patients }, { status: 200 })
   } catch (error) {
-    console.error("[v0] Error fetching patients:", error)
+    console.error("Error fetching patients:", error)
     return NextResponse.json({ error: "Server error fetching patients" }, { status: 500 })
   }
 }

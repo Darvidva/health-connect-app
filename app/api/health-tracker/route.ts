@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ records }, { status: 200 })
   } catch (error) {
-    console.error("[v0] Health tracker GET error:", error)
+    console.error("Health tracker GET error:", error)
     return NextResponse.json({ error: "Failed to fetch health records" }, { status: 500 })
   }
 }
@@ -82,11 +82,11 @@ export async function POST(request: NextRequest) {
       },
     })
 
-    console.log("[v0] New health record created:", record)
+    console.log("New health record created:", record)
 
     return NextResponse.json({ record }, { status: 201 })
   } catch (error) {
-    console.error("[v0] Health tracker POST error:", error)
+    console.error("Health tracker POST error:", error)
     return NextResponse.json({ error: "Failed to create health record" }, { status: 500 })
   }
 }

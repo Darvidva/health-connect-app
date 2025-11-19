@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
       },
     })
 
-    console.log("[v0] Chat message saved:", chat)
+    console.log("Chat message saved:", chat)
 
     return NextResponse.json(
       {
@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     )
   } catch (error) {
-    console.error("[v0] Chat POST error:", error)
+    console.error("Chat POST error:", error)
     const errorMessage = error instanceof Error ? error.message : "Internal server error"
     return NextResponse.json(
       { error: errorMessage },
@@ -189,7 +189,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ messages: formattedMessages }, { status: 200 })
     }
   } catch (error) {
-    console.error("[v0] Chat GET error:", error)
+    console.error("Chat GET error:", error)
     const errorMessage = error instanceof Error ? error.message : "Internal server error"
     return NextResponse.json(
       { error: errorMessage },
