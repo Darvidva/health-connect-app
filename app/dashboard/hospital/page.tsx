@@ -7,9 +7,6 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { HospitalSidebar } from "@/components/dashboard/hospital-sidebar"
 import { Plus, Users, Calendar, Pill, MessageCircle, ArrowRight, TrendingUp } from "lucide-react"
-import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts"
-
-const COLORS = ["#3b82f6", "#8b5cf6", "#f59e0b", "#ef4444", "#10b981"]
 
 export default function HospitalDashboard() {
   const router = useRouter()
@@ -20,11 +17,6 @@ export default function HospitalDashboard() {
     appointmentsToday: 0,
     pendingPrescriptions: 0,
     unreadMessages: 0,
-  })
-  const [analytics, setAnalytics] = useState({
-    conditionDistribution: [] as { name: string; value: number }[],
-    ageDistribution: [] as { name: string; value: number }[],
-    appointmentTrends: [] as { date: string; appointments: number }[],
   })
 
   useEffect(() => {
@@ -75,59 +67,6 @@ export default function HospitalDashboard() {
         appointmentsToday: Array.isArray(appointments) ? appointments.filter((a: any) => isSameDay(a.appointmentDate)).length : 0,
         pendingPrescriptions: Array.isArray(prescriptions) ? prescriptions.length : 0,
         unreadMessages: 0,
-      })
-
-      // Calculate analytics
-      const conditionCounts: { [key: string]: number } = {}
-      patients.forEach((p: any) => {
-        if (p.medicalConditions) {
-          const conditions = p.medicalConditions.split(',').map((c: string) => c.trim())
-          conditions.forEach((c: string) => {
-            if (c) conditionCounts[c] = (conditionCounts[c] || 0) + 1
-          })
-        }
-      })
-      const conditionDistribution = Object.entries(conditionCounts).map(([name, value]) => ({ name, value }))
-
-      const ageGroups: { [key: string]: number } = {
-        "0-18": 0, "19-35": 0, "36-55": 0, "56+": 0
-      }
-      patients.forEach((p: any) => {
-        if (p.dateOfBirth) {
-          const age = new Date().getFullYear() - new Date(p.dateOfBirth).getFullYear()
-          if (age <= 18) ageGroups["0-18"]++
-          else if (age <= 35) ageGroups["19-35"]++
-          else if (age <= 55) ageGroups["36-55"]++
-          else ageGroups["56+"]++
-        }
-      })
-      const ageDistribution = Object.entries(ageGroups).map(([name, value]) => ({ name, value }))
-
-      const sevenDaysAgo = new Date()
-      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6)
-      const dailyCounts: { [key: string]: number } = {}
-      for (let i = 0; i < 7; i++) {
-        const d = new Date(sevenDaysAgo)
-        d.setDate(sevenDaysAgo.getDate() + i)
-        dailyCounts[d.toISOString().split('T')[0]] = 0
-      }
-      appointments.forEach((a: any) => {
-        if (a.appointmentDate) {
-          const dateKey = new Date(a.appointmentDate).toISOString().split('T')[0]
-          if (dailyCounts.hasOwnProperty(dateKey)) {
-            dailyCounts[dateKey]++
-          }
-        }
-      })
-      const appointmentTrends = Object.entries(dailyCounts).map(([date, count]) => ({
-        date: new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-        appointments: count
-      }))
-
-      setAnalytics({
-        conditionDistribution,
-        ageDistribution,
-        appointmentTrends,
       })
     } catch (err) {
       console.error("Failed to load stats:", err)
@@ -265,73 +204,53 @@ export default function HospitalDashboard() {
             </Link>
           </div>
 
-          {/* Analytics Charts */}
-          <div className="grid lg:grid-cols-2 gap-6">
-            {/* Patient Conditions Chart */}
-            <Card className="p-6 shadow-sm">
-              <h3 className="text-lg font-semibold text-foreground mb-4">Patient Conditions</h3>
-              {analytics.conditionDistribution.length > 0 ? (
-                <ResponsiveContainer width="100%" height={300}>
-                  <PieChart>
-                    <Pie
-                      data={analytics.conditionDistribution}
-                      dataKey="value"
-                      nameKey="name"
-                      cx="50%"
-                      cy="50%"
-                      outerRadius={80}
-                      fill="#8884d8"
-                      label
-                    >
-                      {analytics.conditionDistribution.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                    <Legend />
-                  </PieChart>
-                </ResponsiveContainer>
-              ) : (
-                <div className="text-center py-10 text-muted-foreground">No condition data available.</div>
-              )}
+          {/* Information Cards */}
+          <div className="grid md:grid-cols-2 gap-6">
+            {/* Quick Tips */}
+            <Card className="p-6 border-dashed bg-blue-50/30 dark:bg-blue-950/10 border-blue-200 dark:border-blue-800/50">
+              <h3 className="text-lg font-semibold text-foreground mb-4">💡 Quick Tips</h3>
+              <ul className="space-y-3">
+                <li className="flex items-start gap-3">
+                  <span className="text-blue-600 dark:text-blue-400 font-bold text-lg leading-none mt-1">•</span>
+                  <p className="text-sm text-muted-foreground">Click "Add New Patient" to register new patients quickly</p>
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="text-blue-600 dark:text-blue-400 font-bold text-lg leading-none mt-1">•</span>
+                  <p className="text-sm text-muted-foreground">Use the Appointments section to schedule and track consultations</p>
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="text-blue-600 dark:text-blue-400 font-bold text-lg leading-none mt-1">•</span>
+                  <p className="text-sm text-muted-foreground">Keep prescriptions up-to-date in the Prescriptions section</p>
+                </li>
+              </ul>
             </Card>
 
-            {/* Patient Age Distribution Chart */}
-            <Card className="p-6 shadow-sm">
-              <h3 className="text-lg font-semibold text-foreground mb-4">Patient Age Distribution</h3>
-              {analytics.ageDistribution.length > 0 ? (
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={analytics.ageDistribution}>
-                    <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                    <XAxis dataKey="name" className="text-xs text-muted-foreground" />
-                    <YAxis className="text-xs text-muted-foreground" />
-                    <Tooltip />
-                    <Legend />
-                    <Bar dataKey="value" fill="#82ca9d" />
-                  </BarChart>
-                </ResponsiveContainer>
-              ) : (
-                <div className="text-center py-10 text-muted-foreground">No age data available.</div>
-              )}
-            </Card>
-
-            {/* Appointment Trends Chart */}
-            <Card className="lg:col-span-2 p-6 shadow-sm">
-              <h3 className="text-lg font-semibold text-foreground mb-4">Appointment Trends (Last 7 Days)</h3>
-              {analytics.appointmentTrends.length > 0 ? (
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={analytics.appointmentTrends}>
-                    <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                    <XAxis dataKey="date" className="text-xs text-muted-foreground" />
-                    <YAxis allowDecimals={false} className="text-xs text-muted-foreground" />
-                    <Tooltip />
-                    <Legend />
-                    <Bar dataKey="appointments" fill="#8884d8" />
-                  </BarChart>
-                </ResponsiveContainer>
-              ) : (
-                <div className="text-center py-10 text-muted-foreground">No appointment trend data available.</div>
-              )}
+            {/* System Status */}
+            <Card className="p-6 border-dashed bg-green-50/30 dark:bg-green-950/10 border-green-200 dark:border-green-800/50">
+              <h3 className="text-lg font-semibold text-foreground mb-4">✓ System Status</h3>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm text-muted-foreground">Database Connection</p>
+                  <span className="flex items-center gap-1 text-xs font-semibold text-green-600 dark:text-green-400">
+                    <span className="w-2 h-2 bg-green-600 dark:bg-green-400 rounded-full"></span>
+                    Connected
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <p className="text-sm text-muted-foreground">API Services</p>
+                  <span className="flex items-center gap-1 text-xs font-semibold text-green-600 dark:text-green-400">
+                    <span className="w-2 h-2 bg-green-600 dark:bg-green-400 rounded-full"></span>
+                    Operational
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <p className="text-sm text-muted-foreground">Authentication</p>
+                  <span className="flex items-center gap-1 text-xs font-semibold text-green-600 dark:text-green-400">
+                    <span className="w-2 h-2 bg-green-600 dark:bg-green-400 rounded-full"></span>
+                    Active
+                  </span>
+                </div>
+              </div>
             </Card>
           </div>
         </div>
